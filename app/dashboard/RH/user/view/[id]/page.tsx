@@ -17,7 +17,12 @@ import {
   faBriefcase,
   faWallet,
   faArrowLeft,
-  faCheckCircle
+  faCheckCircle,
+  faUserCircle,
+  faCalendarCheck,
+  faLocationDot,
+  faInfoCircle,
+  faClock,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { dateFormat, providers } from "@/index";
@@ -25,17 +30,131 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { User, UserResponseDto, LeaveListDto } from "@/types/global";
 
+const BLUE = "#359ADE";
+const ORANGE = "#FFAB02";
+
+const formatAmount = (value: number | string | null | undefined) => {
+  if (value === null || value === undefined || value === "") return "—";
+
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount)) return `${value} XAF`;
+
+  return `${amount.toLocaleString("fr-FR")} XAF`;
+};
+
+const safeDate = (value?: string | null) => {
+  if (!value) return "—";
+
+  try {
+    return dateFormat(String(value)) || "—";
+  } catch {
+    return "—";
+  }
+};
+
+function SectionTitle({
+  icon,
+  title,
+  description,
+}: {
+  icon: typeof faUser;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="flex items-start gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE]">
+        <FontAwesomeIcon icon={icon} className="text-sm" />
+      </div>
+
+      <div className="min-w-0">
+        <h3 className="font-bold text-slate-800 dark:text-white">
+          {title}
+        </h3>
+
+        {description && (
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {description}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InfoItem({
+  label,
+  value,
+  icon,
+  accent = false,
+}: {
+  label: string;
+  value?: string | number | null;
+  icon?: typeof faUser;
+  accent?: boolean;
+}) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        {label}
+      </p>
+
+      <div className="flex min-w-0 items-center gap-2">
+        {icon && (
+          <FontAwesomeIcon
+            icon={icon}
+            className="shrink-0 text-xs text-slate-400"
+          />
+        )}
+
+        <p
+          className={`min-w-0 break-words text-sm font-semibold ${
+            accent
+              ? "text-[#359ADE]"
+              : "text-slate-700 dark:text-slate-200"
+          }`}
+        >
+          {value || "—"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function DetailCard({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:p-6 ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
 export default function GetUserProfile() {
   const [user, setUser] = useState<User>();
   const [leave, setLeave] = useState<LeaveListDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
+
     const fetchUserProfile = async () => {
       try {
-        const userId = Number(window.location.href.split("/").pop());
+        const userId = Number(window.location.pathname.split("/").filter(Boolean).pop());
 
-        if (!userId || Number.isNaN(userId)) return;
+        if (!userId || Number.isNaN(userId)) {
+          if (mounted) setNotFound(true);
+          return;
+        }
 
         const [userResponse, leavesResponse] = await Promise.all([
           providers.API.getOne<UserResponseDto>(
@@ -47,12 +166,14 @@ export default function GetUserProfile() {
             providers.APIUrl,
             "leaves",
             null
-          )
+          ),
         ]);
 
-        setUser(userResponse.data);
+        if (!mounted) return;
 
-        // Récupération du congé approuvé actuellement en cours
+        const currentUser = userResponse.data;
+        setUser(currentUser);
+
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -70,7 +191,7 @@ export default function GetUserProfile() {
         };
 
         const currentLeave =
-          leavesResponse.data
+          (leavesResponse.data || [])
             .filter((item: any) => {
               if (
                 item.UserId !== userId ||
@@ -102,450 +223,549 @@ export default function GetUserProfile() {
           "Erreur lors du chargement du profil utilisateur :",
           error
         );
+
+        if (mounted) setNotFound(true);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
 
     fetchUserProfile();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Chargement du profil...
-          </p>
+      <main className="flex min-h-screen w-full items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative flex h-14 w-14 items-center justify-center">
+            <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-slate-200 border-t-[#359ADE] dark:border-slate-800 dark:border-t-[#359ADE]" />
+            <FontAwesomeIcon
+              icon={faUser}
+              className="text-lg text-[#359ADE]"
+            />
+          </div>
+
+          <div className="text-center">
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+              Chargement du profil
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Veuillez patienter...
+            </p>
+          </div>
         </div>
       </main>
     );
   }
 
+  if (notFound || !user) {
+    return (
+      <main className="flex min-h-[70vh] w-full items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+            <FontAwesomeIcon icon={faUserCircle} className="text-3xl" />
+          </div>
+
+          <h2 className="mt-5 text-lg font-bold text-slate-800 dark:text-white">
+            Profil introuvable
+          </h2>
+
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Impossible de récupérer les informations de cet utilisateur.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#359ADE] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#2586c5]"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} />
+            Retour
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const fullName = `${user.firstname || ""} ${user.lastname || ""}`.trim();
+  const photo = user.photo
+    ? `${providers.ImageUrl}/${user.photo}`
+    : "/images/clientProfile.png";
+
+  const isActive = Boolean((user as any).isActive ?? (user as any).active ?? true);
+
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 sm:p-6 lg:p-8 font-sans transition-colors duration-200">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-[#F4F7FB] p-3 text-slate-800 transition-colors dark:bg-slate-950 dark:text-slate-100 sm:p-5 lg:p-7">
+      <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-5">
 
-        {/* Fil d'Ariane & Titre */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Profil de {user?.firstname} {user?.lastname}
+        {/* En-tête */}
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-slate-400">
+              <span>Ressources humaines</span>
+              <span>/</span>
+              <span className="text-[#359ADE]">Collaborateurs</span>
+              <span>/</span>
+              <span className="text-slate-500 dark:text-slate-400">Profil</span>
+            </div>
+
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Fiche collaborateur
             </h1>
+
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Consultez les informations personnelles et professionnelles.
+            </p>
           </div>
+
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:border-[#359ADE]/40 hover:text-[#359ADE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} />
+            Retour
+          </button>
         </div>
 
-        {/* Bannière Profil Supérieure */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors">
-          <div className="flex items-center gap-5">
-            {/* Photo de profil */}
-            <div className="relative w-20 h-20 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-              <img
-                src={
-                  user?.photo
-                    ? `${providers.ImageUrl}/${user.photo}`
-                    : "/images/clientProfile.png"
-                }
-                alt={`${user?.firstname} ${user?.lastname}`}
-                className="w-full h-full object-cover"
+        {/* Bannière profil */}
+        <section className="relative min-w-0 overflow-hidden rounded-2xl bg-[#16324F] shadow-lg shadow-[#16324F]/10">
+          <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full border-[35px] border-white/[0.04]" />
+          <div className="absolute -bottom-24 right-1/4 h-52 w-52 rounded-full bg-[#359ADE]/10 blur-2xl" />
+          <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-[#359ADE] via-[#359ADE] to-[#FFAB02]" />
+
+          <div className="relative flex min-w-0 flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:p-8">
+            <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+              <div className="relative h-20 w-20 shrink-0 rounded-2xl border-2 border-white/20 bg-white/10 p-1 shadow-xl sm:h-24 sm:w-24">
+                <img
+                  src={photo}
+                  alt={fullName || "Collaborateur"}
+                  className="h-full w-full rounded-xl object-cover"
+                  onError={(event) => {
+                    event.currentTarget.src = "/images/clientProfile.png";
+                  }}
+                />
+
+                <span
+                  className={`absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-[#16324F] ${
+                    isActive ? "bg-emerald-400" : "bg-slate-400"
+                  }`}
+                  title={isActive ? "Compte actif" : "Compte inactif"}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="break-words text-xl font-extrabold tracking-tight text-white sm:text-2xl lg:text-3xl">
+                    {fullName || "Collaborateur"}
+                  </h2>
+
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
+                      isActive
+                        ? "border-emerald-300/20 bg-emerald-400/15 text-emerald-300"
+                        : "border-slate-300/20 bg-slate-400/15 text-slate-300"
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-400" : "bg-slate-400"}`} />
+                    {isActive ? "Actif" : "Inactif"}
+                  </span>
+                </div>
+
+                <p className="mt-1 text-sm font-medium text-slate-300">
+                  {user.Post?.title || "Poste non spécifié"}
+                </p>
+
+                <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-300">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <FontAwesomeIcon icon={faBuilding} className="text-[#FFAB02]" />
+                    <span className="break-words">
+                      {user.Enterprise?.name || "Entreprise non assignée"}
+                    </span>
+                  </span>
+
+                  {user.email && (
+                    <span className="flex min-w-0 items-center gap-2">
+                      <FontAwesomeIcon icon={faEnvelope} className="text-[#359ADE]" />
+                      <span className="break-all">{user.email}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Link
+                href={`/dashboard/RH/user/edit/${user.id}`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FFAB02] px-5 py-3 text-sm font-extrabold text-[#16324F] shadow-lg shadow-black/10 transition hover:bg-[#ffc044] active:scale-[0.98]"
+              >
+                <FontAwesomeIcon icon={faPen} />
+                Modifier le profil
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Contenu */}
+        <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-3">
+
+          {/* Colonne principale */}
+          <div className="min-w-0 space-y-5 xl:col-span-2">
+
+            {/* Informations personnelles */}
+            <DetailCard>
+              <SectionTitle
+                icon={faUser}
+                title="Informations personnelles"
+                description="Identité et coordonnées du collaborateur"
               />
-            </div>
 
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-wide">
-                {user?.firstname} {user?.lastname}
-              </h2>
-
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5">
-                {user?.Post?.title || "Poste non spécifié"}
-              </p>
-
-              <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1.5">
-                <FontAwesomeIcon icon={faBuilding} className="text-slate-400 dark:text-slate-500" />
-                {user?.Enterprise?.name || "Entreprise non assignée"}
-              </p>
-            </div>
-          </div>
-
-          {/* Boutons d'action */}
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/dashboard/RH/user/edit/${user?.id}`}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-bold text-sm transition-all shadow-md shadow-amber-500/10 active:scale-95"
-            >
-              <FontAwesomeIcon icon={faPen} />
-              <span>Modifier</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm transition-all border border-slate-200 dark:border-slate-700"
-            >
-              <FontAwesomeIcon icon={faArrowLeft} />
-              <span>Retour</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Grille principale */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-          {/* Colonne Gauche & Milieu */}
-          <div className="lg:col-span-2 space-y-6">
-
-            {/* Carte Informations Personnelles & Contact */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-6 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <FontAwesomeIcon icon={faUser} className="text-blue-600 dark:text-blue-500 text-sm" />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Informations personnelles
-                </h3>
+              <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-6 pt-5 sm:grid-cols-2">
+                <InfoItem label="Prénom" value={user.firstname} />
+                <InfoItem label="Nom" value={user.lastname} />
+                <InfoItem label="Téléphone" value={user.phone} icon={faPhone} accent />
+                <InfoItem label="Adresse e-mail" value={user.email} icon={faEnvelope} accent />
+                <InfoItem
+                  label="Situation matrimoniale"
+                  value={user.marialStatus || "Non précisée"}
+                  icon={faHeart}
+                />
               </div>
+            </DetailCard>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Prénom
-                  </p>
-                  <p className="font-medium text-slate-800 dark:text-slate-200 mt-1">
-                    {user?.firstname || "—"}
-                  </p>
-                </div>
+            {/* Poste et contrat */}
+            <DetailCard>
+              <SectionTitle
+                icon={faBriefcase}
+                title="Poste & contrat"
+                description="Affectation professionnelle et informations contractuelles"
+              />
 
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Nom
-                  </p>
-                  <p className="font-medium text-slate-800 dark:text-slate-200 mt-1">
-                    {user?.lastname || "—"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Téléphone
-                  </p>
-                  <p className="font-semibold text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-2">
-                    <FontAwesomeIcon icon={faPhone} className="text-sm text-slate-400 dark:text-slate-500" />
-                    {user?.phone || "—"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    E-mail
-                  </p>
-                  <p className="font-semibold text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-2">
-                    <FontAwesomeIcon icon={faEnvelope} className="text-sm text-slate-400 dark:text-slate-500" />
-                    {user?.email || "—"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Situation matrimoniale
-                  </p>
-                  <p className="font-medium text-slate-800 dark:text-slate-200 mt-1 flex items-center gap-2">
-                    <FontAwesomeIcon icon={faHeart} className="text-sm text-slate-400 dark:text-slate-500" />
-                    {user?.marialStatus || "Non précisée"}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Carte Poste & Contrat */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-6 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <FontAwesomeIcon icon={faBriefcase} className="text-blue-600 dark:text-blue-500 text-sm" />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Poste & Contrat
-                </h3>
-              </div>
-
-              <div className="space-y-4 text-sm">
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Titre du poste
-                  </p>
-                  <p className="font-semibold text-slate-900 dark:text-white mt-1 text-base">
-                    {user?.Post?.title || "—"}
+              <div className="space-y-5 pt-5">
+                <div className="rounded-xl border border-[#359ADE]/15 bg-[#359ADE]/[0.045] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#359ADE]">
+                    Fonction occupée
                   </p>
 
-                  {user?.Post?.description && (
-                    <p className="text-slate-600 dark:text-slate-400 text-sm mt-1 leading-relaxed">
+                  <p className="mt-1.5 text-lg font-extrabold text-slate-800 dark:text-white">
+                    {user.Post?.title || "Poste non spécifié"}
+                  </p>
+
+                  {user.Post?.description && (
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                       {user.Post.description}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800/60">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Type de contrat
-                  </p>
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Type de contrat
+                    </p>
+                    <p className="mt-2 break-words text-sm font-bold text-slate-800 dark:text-slate-200">
+                      {user.ContractType?.title || "Non renseigné"}
+                    </p>
 
-                  <div className="flex flex-wrap items-center gap-3 mt-1">
-                    <span className="font-medium text-slate-800 dark:text-slate-200">
-                      Contrat {user?.ContractType?.title || "N/A"}
-                    </span>
-
-                    {(user?.Contract?.startDate || user?.Contract?.endDate) && (
-                      <span className="text-sm text-slate-600 dark:text-slate-400 flex items-center gap-1 bg-slate-100 dark:bg-slate-950 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800">
-                        <FontAwesomeIcon icon={faCalendarAlt} className="text-slate-400 dark:text-slate-500" />
-                        {dateFormat(String(user?.Contract?.startDate))} au {dateFormat(String(user?.Contract?.endDate))}
-                      </span>
+                    {user.ContractType?.description && (
+                      <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                        {user.ContractType.description}
+                      </p>
                     )}
                   </div>
 
-                  {user?.ContractType?.description && (
-                    <p className="text-slate-600 dark:text-slate-400 text-sm mt-1 leading-relaxed">
-                      {user.ContractType.description}
+                  <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Période contractuelle
                     </p>
-                  )}
+
+                    {user.Contract?.startDate || user.Contract?.endDate ? (
+                      <div className="mt-2 space-y-2">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                          <FontAwesomeIcon icon={faCalendarAlt} className="text-[#359ADE]" />
+                          {safeDate(user.Contract?.startDate)}
+                        </p>
+
+                        <p className="pl-5 text-xs text-slate-400">
+                          au {safeDate(user.Contract?.endDate)}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm font-semibold text-slate-500">
+                        Dates non renseignées
+                      </p>
+                    )}
+                  </div>
                 </div>
+              </div>
+            </DetailCard>
 
-                {/* <div className="pt-3 border-t border-slate-100 dark:border-slate-800/60">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Planning hebdomadaire
-                  </p>
-                  <p className="font-medium text-slate-800 dark:text-slate-200 mt-1">
-                    {user?.PlanningType?.title || "N/A"}
-                  </p>
+            {/* Localisation */}
+            <DetailCard>
+              <SectionTitle
+                icon={faMapMarkerAlt}
+                title="Localisation"
+                description="Situation géographique du collaborateur"
+              />
 
-                  {user?.PlanningType?.description && (
-                    <p className="text-slate-600 dark:text-slate-400 text-sm mt-1 leading-relaxed">
-                      {user.PlanningType.description}
+              <div className="grid min-w-0 grid-cols-1 gap-3 pt-5 sm:grid-cols-3">
+                {[
+                  {
+                    label: "Pays",
+                    value: user.Country?.name,
+                    icon: faGlobe,
+                  },
+                  {
+                    label: "Ville",
+                    value: user.City?.name,
+                    icon: faCity,
+                  },
+                  {
+                    label: "Arrondissement",
+                    value: user.District?.name,
+                    icon: faBuilding,
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-[#359ADE]/30 dark:border-slate-800 dark:bg-slate-950/40"
+                  >
+                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE]">
+                      <FontAwesomeIcon icon={item.icon} />
+                    </div>
+
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      {item.label}
                     </p>
-                  )}
-                </div> */}
+
+                    <p className="mt-1 break-words text-sm font-bold text-slate-800 dark:text-slate-200">
+                      {item.value || "Non renseigné"}
+                    </p>
+                  </div>
+                ))}
               </div>
-            </div>
-
-            {/* Carte Localisation */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <FontAwesomeIcon icon={faMapMarkerAlt} className="text-blue-600 dark:text-blue-500 text-sm" />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Localisation
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon icon={faGlobe} className="text-slate-400 dark:text-slate-500" />
-                    Pays
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    {user?.Country?.name || "—"}
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon icon={faCity} className="text-slate-400 dark:text-slate-500" />
-                    Ville
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    {user?.City?.name || "—"}
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon icon={faBuilding} className="text-slate-400 dark:text-slate-500" />
-                    Arrondissement
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    {user?.District?.name || "—"}
-                  </p>
-                </div>
-              </div>
-            </div>
+            </DetailCard>
           </div>
 
-          {/* Colonne Droite */}
-          <div className="space-y-6">
+          {/* Colonne latérale */}
+          <aside className="min-w-0 space-y-5">
 
-            {/* Carte Statut */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <FontAwesomeIcon icon={faCheckCircle} className="text-blue-600 dark:text-blue-500 text-sm" />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Statut
-                </h3>
-              </div>
+            {/* Statut */}
+            <DetailCard>
+              <SectionTitle
+                icon={faCheckCircle}
+                title="Statut du compte"
+                description="État actuel du collaborateur"
+              />
 
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-400 font-medium">
-                    Statut du compte
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">
-                    ● Actif
-                  </span>
+              <div className="pt-5">
+                <div className={`flex items-center justify-between gap-3 rounded-xl border p-4 ${
+                  isActive
+                    ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                    : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40"
+                }`}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      isActive
+                        ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400"
+                        : "bg-slate-200 text-slate-500 dark:bg-slate-800"
+                    }`}>
+                      <FontAwesomeIcon icon={faCheckCircle} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                        {isActive ? "Compte actif" : "Compte inactif"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Statut du collaborateur
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                    isActive ? "bg-emerald-500" : "bg-slate-400"
+                  }`} />
                 </div>
               </div>
-            </div>
+            </DetailCard>
 
-            {/* Carte Congé en cours */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <FontAwesomeIcon
-                    icon={faCalendarAlt}
-                    className="text-blue-600 dark:text-blue-500 text-sm"
-                  />
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                    Congé en cours
-                  </h3>
-                </div>
+            {/* Congé en cours */}
+            <DetailCard>
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <SectionTitle
+                  icon={faCalendarCheck}
+                  title="Congé en cours"
+                  description="Situation actuelle des absences"
+                />
 
                 {leave && (
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                  <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400">
                     Approuvé
                   </span>
                 )}
               </div>
 
               {leave ? (
-                <div className="space-y-4">
+                <div className="space-y-4 pt-5">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Type de congé
                     </p>
-                    <p className="font-bold text-slate-900 dark:text-white mt-1">
+                    <p className="mt-1.5 text-base font-extrabold text-slate-800 dark:text-white">
                       {leave.LeaveType?.title || "Congé"}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">
-                        Date de début
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                      <p className="text-[10px] font-semibold text-slate-400">
+                        Début
                       </p>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                        {dateFormat(leave.startDate)}
+                      <p className="mt-1 break-words text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {safeDate(leave.startDate)}
                       </p>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">
-                        Date de fin
+                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                      <p className="text-[10px] font-semibold text-slate-400">
+                        Fin
                       </p>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                        {dateFormat(leave.endDate)}
+                      <p className="mt-1 break-words text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {safeDate(leave.endDate)}
                       </p>
                     </div>
                   </div>
 
                   {leave.reason && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        Motif
+                    <div className="rounded-xl border border-[#359ADE]/15 bg-[#359ADE]/[0.045] p-3.5">
+                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#359ADE]">
+                        Motif du congé
                       </p>
-                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                         {leave.reason}
                       </p>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="flex flex-col items-center text-center py-4">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3">
-                    <FontAwesomeIcon
-                      icon={faCalendarAlt}
-                      className="text-slate-400 text-lg"
-                    />
+                <div className="flex flex-col items-center px-3 py-7 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                    <FontAwesomeIcon icon={faCalendarAlt} className="text-xl" />
                   </div>
 
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
                     Aucun congé en cours
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Cet utilisateur n'est actuellement pas en congé.
+                  <p className="mt-1 max-w-[230px] text-xs leading-relaxed text-slate-400">
+                    Ce collaborateur n'est actuellement pas en congé.
                   </p>
                 </div>
               )}
-            </div>
+            </DetailCard>
 
-            {/* Carte Rémunération */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <FontAwesomeIcon icon={faWallet} className="text-amber-600 dark:text-amber-400 text-sm" />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Rémunération
-                </h3>
-              </div>
+            {/* Rémunération */}
+            <DetailCard>
+              <SectionTitle
+                icon={faWallet}
+                title="Rémunération"
+                description="Détails de la rémunération"
+              />
 
-              <div className="space-y-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <FontAwesomeIcon icon={faCoins} className="text-slate-400 dark:text-slate-500 text-sm" />
-                    <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+              <div className="space-y-3 pt-5">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE]">
+                      <FontAwesomeIcon icon={faCoins} />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Salaire brut
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">
-                    {user?.Salary?.netSalary
-                      ? `${user.Salary.netSalary} XAF`
-                      : "—"}
+
+                  <span className="shrink-0 text-right text-xs font-extrabold text-slate-800 dark:text-white">
+                    {formatAmount(user.Salary?.netSalary)}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <FontAwesomeIcon icon={faMoneyBill1Wave} className="text-slate-400 dark:text-slate-500 text-sm" />
-                    <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE]">
+                      <FontAwesomeIcon icon={faMoneyBill1Wave} />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Salaire journalier
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">
-                    {user?.Salary?.dailySalary
-                      ? `${user.Salary.dailySalary} XAF`
-                      : "—"}
+
+                  <span className="shrink-0 text-right text-xs font-extrabold text-slate-800 dark:text-white">
+                    {formatAmount(user.Salary?.dailySalary)}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <FontAwesomeIcon icon={faWallet} className="text-amber-600 dark:text-amber-400 text-sm" />
-                    <span className="text-sm text-amber-700 dark:text-amber-300 font-semibold">
-                      Salaire final
+                <div className="relative overflow-hidden rounded-xl border border-[#FFAB02]/30 bg-[#FFAB02]/10 p-4">
+                  <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-[#FFAB02]/10" />
+
+                  <div className="relative flex min-w-0 items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FontAwesomeIcon icon={faWallet} className="text-[#d28a00]" />
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        Salaire final
+                      </span>
+                    </div>
+
+                    <span className="shrink-0 text-right text-sm font-black text-[#c78300] dark:text-[#FFAB02]">
+                      {formatAmount(user.Salary?.netSalary)}
                     </span>
                   </div>
-                  <span className="text-base font-extrabold text-amber-600 dark:text-amber-400">
-                    {user?.Salary?.netSalary
-                      ? `${user.Salary.netSalary} XAF`
-                      : "—"}
-                  </span>
                 </div>
               </div>
-            </div>
+            </DetailCard>
 
-            {/* Carte Entreprise */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-3 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <FontAwesomeIcon icon={faBuilding} className="text-blue-600 dark:text-blue-500 text-sm" />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Entreprise associée
-                </h3>
-              </div>
+            {/* Entreprise */}
+            <DetailCard>
+              <SectionTitle
+                icon={faBuilding}
+                title="Entreprise associée"
+                description="Structure de rattachement"
+              />
 
-              <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
-                  {user?.Enterprise?.name || "Non renseignée"}
-                </p>
+              <div className="pt-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE]">
+                    <FontAwesomeIcon icon={faBuilding} />
+                  </div>
 
-                {user?.Enterprise?.description && (
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                  <p className="min-w-0 break-words text-sm font-extrabold text-slate-800 dark:text-white">
+                    {user.Enterprise?.name || "Non renseignée"}
+                  </p>
+                </div>
+
+                {user.Enterprise?.description && (
+                  <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">
                     {user.Enterprise.description}
                   </p>
                 )}
               </div>
-            </div>
-          </div>
+            </DetailCard>
+          </aside>
+        </div>
+
+        {/* Pied de page */}
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 py-4 text-center dark:border-slate-800 sm:flex-row sm:text-left">
+          <p className="text-xs text-slate-400">
+            Fiche collaborateur · Ressources humaines
+          </p>
+
+          <p className="text-xs font-semibold text-slate-400">
+            LRCSheet
+            <span className="mx-1.5 text-[#FFAB02]">•</span>
+            Gestion RH
+          </p>
         </div>
       </div>
     </main>

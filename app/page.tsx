@@ -26,6 +26,14 @@ import useResetPassword from "./auth/useResetPassword";
 
 const ROW_HEIGHT = 76;
 
+const COLORS = {
+  navy: "#09243D",
+  deepBlue: "#103B5C",
+  blue: "#174F78",
+  accent: "#359ADE",
+  orange: "#FFAB02",
+};
+
 const FEATURES = [
   {
     icon: faChartColumn,
@@ -90,15 +98,14 @@ function MiniDashboard() {
       aria-hidden="true"
       className="
         hidden w-full max-w-[430px] overflow-hidden
-        rounded-2xl border border-white/50
-        bg-white shadow-[0_30px_90px_rgba(0,0,0,0.25)]
+        rounded-2xl border border-white/70
+        bg-white shadow-[0_30px_90px_rgba(0,0,0,0.35)]
         2xl:block
       "
     >
-      {/* Barre supérieure */}
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#359ADE]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#174F78] shadow-md shadow-blue-900/20">
             <span className="text-sm font-black text-white">L</span>
           </div>
 
@@ -121,13 +128,12 @@ function MiniDashboard() {
       </div>
 
       <div className="flex min-h-[280px]">
-        {/* Navigation */}
         <aside className="w-[112px] shrink-0 border-r border-slate-100 bg-slate-50/80 p-3">
           <p className="mb-3 px-2 text-[8px] font-bold uppercase tracking-widest text-slate-400">
             Menu
           </p>
 
-          <div className="mb-2 rounded-lg bg-[#359ADE] px-2 py-2.5 text-[9px] font-semibold text-white shadow-md shadow-blue-500/20">
+          <div className="mb-2 rounded-lg bg-[#174F78] px-2 py-2.5 text-[9px] font-semibold text-white shadow-md shadow-blue-900/20">
             Tableau de bord
           </div>
 
@@ -143,7 +149,6 @@ function MiniDashboard() {
           </div>
         </aside>
 
-        {/* Contenu */}
         <div className="min-w-0 flex-1 bg-[#FAFCFE] p-4">
           <div className="mb-4 flex items-center justify-between">
             <div>
@@ -158,7 +163,6 @@ function MiniDashboard() {
             <div className="h-7 w-7 rounded-full border-2 border-white bg-slate-200 shadow-sm" />
           </div>
 
-          {/* KPI */}
           <div className="grid grid-cols-3 gap-2">
             {kpis.map((item) => (
               <div
@@ -185,7 +189,6 @@ function MiniDashboard() {
             ))}
           </div>
 
-          {/* Graphique */}
           <div className="mt-3 rounded-xl border border-slate-100 bg-white p-3 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
@@ -197,7 +200,7 @@ function MiniDashboard() {
                 </p>
               </div>
 
-              <span className="rounded-md bg-blue-50 px-2 py-1 text-[8px] font-bold text-[#359ADE]">
+              <span className="rounded-md bg-blue-50 px-2 py-1 text-[8px] font-bold text-[#174F78]">
                 2026
               </span>
             </div>
@@ -213,9 +216,15 @@ function MiniDashboard() {
                 preserveAspectRatio="none"
               >
                 <defs>
-                  <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#359ADE" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#359ADE" stopOpacity="0" />
+                  <linearGradient
+                    id="salesGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor="#174F78" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#174F78" stopOpacity="0" />
                   </linearGradient>
                 </defs>
 
@@ -227,7 +236,7 @@ function MiniDashboard() {
                 <polyline
                   points="0,65 30,52 60,60 90,40 120,47 150,30 180,40 210,20 240,32 270,14 300,22 330,5 350,12"
                   fill="none"
-                  stroke="#359ADE"
+                  stroke="#174F78"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -314,9 +323,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen w-full overflow-hidden bg-white">
-      {/* ---------------------------------------------------------
-          NOTIFICATION
-      --------------------------------------------------------- */}
+      {/* NOTIFICATION */}
       <div
         role="alert"
         aria-live="assertive"
@@ -349,33 +356,38 @@ export default function Home() {
       </div>
 
       <div className="flex min-h-screen w-full">
-        {/* =========================================================
+        {/* =====================================================
             PARTIE GAUCHE — PRÉSENTATION
-        ========================================================= */}
+        ===================================================== */}
         <section
           className="
             relative hidden min-h-screen flex-1 overflow-hidden
-            bg-[#102C46] lg:flex lg:flex-col
+            bg-[#09243D] lg:flex lg:flex-col
           "
         >
-          {/* Image de fond */}
+          {/* Image de l'homme devant son ordinateur */}
           <div
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 scale-[1.02] bg-cover bg-center"
             style={{
               backgroundImage: "url('/images/businessman.png')",
+              backgroundPosition: "center center",
             }}
           />
 
-          {/* Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#102C46]/95 via-[#163D5C]/90 to-[#16324F]/80" />
+          {/* Overlay bleu nuit : réduit pour laisser apparaître la photo */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#061B30]/75 via-[#0A3150]/65 to-[#09243D]/60" />
 
-          {/* Lumières décoratives */}
-          <div className="pointer-events-none absolute -left-40 top-1/4 h-[500px] w-[500px] rounded-full bg-[#359ADE]/10 blur-[100px]" />
+          {/* Renforcement du contraste à gauche pour le texte */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#061B30]/65 via-[#09243D]/20 to-transparent" />
+
+          {/* Lueur bleue */}
+          <div className="pointer-events-none absolute -left-40 top-1/4 h-[500px] w-[500px] rounded-full bg-[#1685C2]/20 blur-[110px]" />
+
           <div className="pointer-events-none absolute -right-32 bottom-0 h-[450px] w-[450px] rounded-full bg-[#FFAB02]/10 blur-[100px]" />
 
-          {/* Quadrillage */}
+          {/* Quadrillage discret */}
           <div
-            className="absolute inset-0 opacity-50"
+            className="absolute inset-0 opacity-25"
             style={{
               backgroundImage:
                 "linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)",
@@ -384,7 +396,7 @@ export default function Home() {
           />
 
           {/* En-têtes de colonnes */}
-          <div className="absolute inset-x-0 top-0 flex h-8 overflow-hidden border-b border-white/10 bg-[#102C46]/30">
+          <div className="absolute inset-x-0 top-0 flex h-8 overflow-hidden border-b border-white/10 bg-[#061B30]/20">
             {COLUMNS.map((column) => (
               <div
                 key={column}
@@ -399,19 +411,19 @@ export default function Home() {
           <div className="relative z-10 flex min-h-screen flex-col justify-between px-8 pb-10 pt-20 xl:px-14 2xl:px-16">
             {/* Présentation */}
             <div>
-              <div className="mb-9 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.08] px-4 py-2.5 shadow-lg backdrop-blur-md">
+              <div className="mb-9 inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-[#061B30]/35 px-4 py-2.5 shadow-lg backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFAB02] opacity-60" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FFAB02]" />
                 </span>
 
-                <span className="text-[11px] font-semibold tracking-wide text-white/90">
+                <span className="text-[11px] font-semibold tracking-wide text-white">
                   Votre plateforme de gestion professionnelle
                 </span>
               </div>
 
               <div className="max-w-2xl">
-                <h2 className="text-4xl font-black leading-[1.14] tracking-tight text-white xl:text-[3.4rem]">
+                <h2 className="text-4xl font-black leading-[1.14] tracking-tight text-white drop-shadow-lg xl:text-[3.4rem]">
                   Prenez le contrôle
                   <br />
                   de votre entreprise
@@ -421,7 +433,7 @@ export default function Home() {
                   </span>
                 </h2>
 
-                <p className="mt-6 max-w-xl text-sm leading-7 text-blue-100/80 xl:text-base">
+                <p className="mt-6 max-w-xl text-sm leading-7 text-blue-50/90 drop-shadow-md xl:text-base">
                   Une solution intelligente pour piloter vos activités,
                   organiser vos équipes et gérer efficacement vos ressources
                   au sein d&apos;une plateforme unique.
@@ -437,9 +449,9 @@ export default function Home() {
                 ].map((item) => (
                   <div
                     key={item}
-                    className="flex items-center gap-2 text-[11px] font-medium text-white/80"
+                    className="flex items-center gap-2 text-[11px] font-semibold text-white drop-shadow"
                   >
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-emerald-300/30 bg-emerald-400/20 text-emerald-300">
                       <FontAwesomeIcon icon={faCheck} className="text-[9px]" />
                     </span>
                     {item}
@@ -455,18 +467,18 @@ export default function Home() {
                   <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFAB02]">
                     Un environnement complet
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-white/90">
+                  <p className="mt-1 text-sm font-semibold text-white drop-shadow">
                     Tout ce dont vous avez besoin
                   </p>
                 </div>
 
-                <ul className="relative max-w-md border-t border-white/10">
+                <ul className="relative max-w-md border-t border-white/20">
                   {FEATURES.map((feature, index) => (
                     <li
                       key={feature.title}
                       onMouseEnter={() => setActive(index)}
                       style={{ height: ROW_HEIGHT }}
-                      className="flex cursor-default items-center gap-4 border-b border-white/10 px-3 transition-colors"
+                      className="flex cursor-default items-center gap-4 border-b border-white/15 px-3 transition-colors"
                     >
                       <div
                         className={`
@@ -474,8 +486,8 @@ export default function Home() {
                           rounded-xl transition-all duration-500
                           ${
                             active === index
-                              ? "bg-[#359ADE] shadow-lg shadow-blue-900/40"
-                              : "border border-white/10 bg-white/[0.07]"
+                              ? "bg-[#174F78] shadow-lg shadow-black/30 ring-1 ring-white/20"
+                              : "border border-white/20 bg-[#061B30]/35 backdrop-blur-sm"
                           }
                         `}
                       >
@@ -490,25 +502,24 @@ export default function Home() {
                           className={`text-sm font-bold transition-colors duration-300 ${
                             active === index
                               ? "text-white"
-                              : "text-white/65"
+                              : "text-white/75"
                           }`}
                         >
                           {feature.title}
                         </h3>
 
-                        <p className="mt-1 text-[11px] text-blue-100/60">
+                        <p className="mt-1 text-[11px] text-blue-50/75">
                           {feature.text}
                         </p>
                       </div>
                     </li>
                   ))}
 
-                  {/* Sélection animée */}
                   <div
                     aria-hidden="true"
                     className="
                       pointer-events-none absolute left-0 top-0 w-full
-                      border border-[#359ADE]/80 bg-[#359ADE]/10
+                      border border-[#359ADE]/80 bg-[#174F78]/25
                       transition-transform duration-700 ease-out
                       motion-reduce:transition-none
                     "
@@ -526,21 +537,21 @@ export default function Home() {
             </div>
 
             {/* Pied de page */}
-            <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-5">
-              <p className="text-[10px] font-medium tracking-wide text-white/45">
+            <div className="mt-8 flex items-center justify-between border-t border-white/20 pt-5">
+              <p className="text-[10px] font-medium tracking-wide text-white/65">
                 LRCSheet — Enterprise Management
               </p>
 
-              <p className="text-[10px] text-white/45">
+              <p className="text-[10px] text-white/65">
                 Une gestion plus simple. Une entreprise plus performante.
               </p>
             </div>
           </div>
         </section>
 
-        {/* =========================================================
+        {/* =====================================================
             PARTIE DROITE — CONNEXION
-        ========================================================= */}
+        ===================================================== */}
         <section
           className="
             relative flex min-h-screen w-full flex-col
@@ -550,9 +561,9 @@ export default function Home() {
             lg:px-12 lg:py-10 xl:px-16
           "
         >
-          {/* Décoration discrète */}
-          <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#359ADE]/[0.06] blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-[#FFAB02]/[0.06] blur-3xl" />
+          {/* Décorations */}
+          <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#174F78]/[0.07] blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-[#FFAB02]/[0.07] blur-3xl" />
 
           {/* Logo */}
           <div className="relative z-10 flex items-center justify-between">
@@ -566,7 +577,7 @@ export default function Home() {
               </div>
 
               <div>
-                <h1 className="text-xl font-black tracking-tight text-[#16324F]">
+                <h1 className="text-xl font-black tracking-tight text-[#09243D]">
                   LRCSheet
                 </h1>
                 <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
@@ -590,19 +601,18 @@ export default function Home() {
                 <ResetPassword r={reset} onBack={backToLogin} />
               ) : (
                 <>
-                  {/* En-tête */}
                   <div className="mb-9">
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-[#359ADE]/15 bg-[#359ADE]/[0.07] px-3 py-2">
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-[#174F78]/15 bg-[#174F78]/[0.07] px-3 py-2">
                       <FontAwesomeIcon
                         icon={faShieldHalved}
-                        className="text-xs text-[#359ADE]"
+                        className="text-xs text-[#174F78]"
                       />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#359ADE]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#174F78]">
                         Accès sécurisé
                       </span>
                     </div>
 
-                    <h2 className="text-3xl font-black leading-tight tracking-tight text-[#16324F] sm:text-[2.15rem]">
+                    <h2 className="text-3xl font-black leading-tight tracking-tight text-[#09243D] sm:text-[2.15rem]">
                       Bienvenue
                       <span className="text-[#FFAB02]"> !</span>
                     </h2>
@@ -613,7 +623,6 @@ export default function Home() {
                     </p>
                   </div>
 
-                  {/* Formulaire de connexion */}
                   <form onSubmit={handleSubmit} className="space-y-5">
                     {/* E-MAIL */}
                     <Cell
@@ -638,7 +647,7 @@ export default function Home() {
                         className="
                           block w-full rounded-b-lg bg-transparent
                           py-3.5 pl-10 pr-4 text-sm font-medium
-                          text-[#16324F] outline-none
+                          text-[#09243D] outline-none
                           placeholder:font-normal placeholder:text-slate-400
                         "
                       />
@@ -654,8 +663,8 @@ export default function Home() {
                           type="button"
                           onClick={openReset}
                           className="
-                            text-[11px] font-bold text-[#359ADE]
-                            transition-colors hover:text-[#16324F]
+                            text-[11px] font-bold text-[#174F78]
+                            transition-colors hover:text-[#09243D]
                             focus-visible:outline-none focus-visible:underline
                           "
                         >
@@ -680,7 +689,7 @@ export default function Home() {
                         className="
                           block w-full rounded-b-lg bg-transparent
                           py-3.5 pl-10 pr-12 text-sm font-medium
-                          text-[#16324F] outline-none
+                          text-[#09243D] outline-none
                           placeholder:font-normal placeholder:text-slate-400
                         "
                       />
@@ -697,9 +706,9 @@ export default function Home() {
                           absolute right-2 top-1/2
                           -translate-y-1/2 rounded-lg p-2
                           text-slate-400 transition-all
-                          hover:bg-slate-100 hover:text-[#359ADE]
+                          hover:bg-slate-100 hover:text-[#174F78]
                           focus-visible:outline-none focus-visible:ring-2
-                          focus-visible:ring-[#359ADE]/40
+                          focus-visible:ring-[#174F78]/40
                         "
                       >
                         <FontAwesomeIcon
@@ -715,12 +724,12 @@ export default function Home() {
                         type="checkbox"
                         className="
                           h-4 w-4 cursor-pointer rounded
-                          border-slate-300 accent-[#359ADE]
-                          focus:ring-2 focus:ring-[#359ADE]/30
+                          border-slate-300 accent-[#174F78]
+                          focus:ring-2 focus:ring-[#174F78]/30
                         "
                       />
 
-                      <span className="text-xs font-medium text-slate-500 transition-colors group-hover:text-[#16324F]">
+                      <span className="text-xs font-medium text-slate-500 transition-colors group-hover:text-[#09243D]">
                         Se souvenir de moi
                       </span>
                     </label>
@@ -732,14 +741,14 @@ export default function Home() {
                       className="
                         group relative flex w-full items-center
                         justify-center gap-3 overflow-hidden
-                        rounded-xl bg-[#359ADE] px-5 py-4
+                        rounded-xl bg-[#123E60] px-5 py-4
                         text-sm font-bold text-white
-                        shadow-lg shadow-[#359ADE]/20
+                        shadow-lg shadow-[#09243D]/20
                         transition-all duration-300
-                        hover:-translate-y-0.5 hover:bg-[#2589CC]
-                        hover:shadow-xl hover:shadow-[#359ADE]/30
+                        hover:-translate-y-0.5 hover:bg-[#174F78]
+                        hover:shadow-xl hover:shadow-[#09243D]/25
                         focus-visible:outline-none focus-visible:ring-4
-                        focus-visible:ring-[#359ADE]/25
+                        focus-visible:ring-[#174F78]/25
                         active:translate-y-0
                         disabled:cursor-not-allowed disabled:opacity-60
                         disabled:hover:translate-y-0
@@ -769,15 +778,15 @@ export default function Home() {
 
                   {/* Sécurité */}
                   <div className="mt-8 flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#174F78]/[0.08]">
                       <FontAwesomeIcon
                         icon={faShieldHalved}
-                        className="text-sm text-emerald-600"
+                        className="text-sm text-[#174F78]"
                       />
                     </div>
 
                     <div>
-                      <p className="text-xs font-bold text-[#16324F]">
+                      <p className="text-xs font-bold text-[#09243D]">
                         Votre sécurité est notre priorité
                       </p>
                       <p className="mt-1 text-[11px] leading-5 text-slate-500">

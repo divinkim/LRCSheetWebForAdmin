@@ -476,7 +476,9 @@ function ChatPageContent() {
         <div className="bg-slate-900 shadow-md dark:border-b dark:border-slate-800 dark:shadow-none">
           <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-5">
             <div className="flex min-w-0 items-center gap-2">
-              <button type="button" onClick={goBack} aria-label="Retour" title="Retour"
+              <button type="button" onClick={() => {
+                window.location.href="/home"
+              }} aria-label="Retour" title="Retour"
                 className={`${headerBtn} -ml-2`}>
                 <ArrowLeft className="h-5 w-5" />
               </button>
