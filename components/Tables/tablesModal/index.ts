@@ -39,7 +39,7 @@ export const tablesModal = [
                 //     modal: "addPresenceModal"
                 // },
                 {
-                    title: "Ajoute ou modifier une présence",
+                    title: "Ajouter ou modifier une présence",
                     href: "",
                     icon: faPen,
                     modal: "updatePresenceModal"

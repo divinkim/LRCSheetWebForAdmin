@@ -18,10 +18,12 @@ import {
   faChevronDown,
   faCheck,
   faMagnifyingGlass,
+  faEdit,
 } from "@fortawesome/free-solid-svg-icons";
 import { providers } from "@/index";
 import { AttendanceListDto, AttendancesResponseDto, User, UserResponseDto } from "@/types/global";
 import useUserProfile from "./hook";
+import { UpdatePresenceModal } from "../../../presences/edit/modal";
 
 type Confirmation = null | "PENDING" | "DENIED" | "ACCEPTED";
 
@@ -246,15 +248,13 @@ const renderEventContent = (eventInfo: any, currentMonth: number) => {
     ["Début", toHHmm(startTime) || "--"],
     ["Fin", toHHmm(endTime) || "--"],
   ];
-
   const early = confirmation ? EARLY_DEPARTURE[confirmation] : null;
 
   return (
     <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.18)] dark:border-white/10 dark:bg-[#14244f]">
       <span
-        className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-          STATUS_PILL[status] ?? PILL_FALLBACK
-        }`}
+        className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_PILL[status] ?? PILL_FALLBACK
+          }`}
       >
         <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${STATUS_DOT[status] ?? DOT_FALLBACK}`} />
         {status}
@@ -411,9 +411,8 @@ function EmployeeSelect({ users, value, onChange }: EmployeeSelectProps) {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-3 rounded-2xl border bg-white/5 py-2.5 pl-3 pr-4 text-left shadow-lg shadow-black/10 backdrop-blur transition-colors hover:border-[#c9a24b]/50 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24b]/40 ${
-          open ? "border-[#c9a24b]" : "border-white/10"
-        }`}
+        className={`flex w-full items-center gap-3 rounded-2xl border bg-white/5 py-2.5 pl-3 pr-4 text-left shadow-lg shadow-black/10 backdrop-blur transition-colors hover:border-[#c9a24b]/50 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24b]/40 ${open ? "border-[#c9a24b]" : "border-white/10"
+          }`}
       >
         <UserAvatar user={selected} className="h-9 w-9" />
 
@@ -423,9 +422,8 @@ function EmployeeSelect({ users, value, onChange }: EmployeeSelectProps) {
 
         <FontAwesomeIcon
           icon={faChevronDown}
-          className={`text-xs text-[#c9a24b] transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
+          className={`text-xs text-[#c9a24b] transition-transform duration-200 ${open ? "rotate-180" : ""
+            }`}
         />
       </button>
 
@@ -471,9 +469,8 @@ function EmployeeSelect({ users, value, onChange }: EmployeeSelectProps) {
                   aria-selected={isSelected}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(user)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${
-                    i === active ? "bg-white/10" : ""
-                  } ${isSelected ? "bg-[#c9a24b]/15" : ""}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${i === active ? "bg-white/10" : ""
+                    } ${isSelected ? "bg-[#c9a24b]/15" : ""}`}
                 >
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">
                     {user.lastname} {user.firstname}
@@ -499,6 +496,8 @@ function EmployeeSelect({ users, value, onChange }: EmployeeSelectProps) {
 const CalendarPage = () => {
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [showUpdatePresenceModal, setShowUpdatePresenceModal] = useState(false);
+
   const [data, setData] = useState({
     firstname: "",
     lastname: "",
@@ -745,6 +744,11 @@ const CalendarPage = () => {
   ------------------------------------------------------ */
   return (
     <div className="min-h-screen bg-[#f5f6fa] p-4 transition-colors dark:bg-[#070e20] sm:p-6 lg:p-8">
+      {
+        showUpdatePresenceModal && (
+          <UpdatePresenceModal onClose={() => setShowUpdatePresenceModal(false)} />
+        )
+      }
       <style>{CALENDAR_CSS}</style>
 
       <div className="mx-auto max-w-[1500px] space-y-7">
@@ -795,9 +799,8 @@ const CalendarPage = () => {
 
                   {data.role && (
                     <span
-                      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${
-                        ROLE_BADGE[data.role] ?? ROLE_BADGE_FALLBACK
-                      }`}
+                      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${ROLE_BADGE[data.role] ?? ROLE_BADGE_FALLBACK
+                        }`}
                     >
                       {ROLE_LABELS[data.role] ?? data.role.replace(/_/g, " ")}
                     </span>
@@ -917,7 +920,17 @@ const CalendarPage = () => {
         {/* ===============================================
         ACTION
     =============================================== */}
-        <div className="flex justify-end">
+        <div className="flex justify-end flex-row space-x-5 items-center">
+          <button
+            onClick={() => {
+              setShowUpdatePresenceModal(true);
+            }}
+            type="button"
+            className="inline-flex items-center gap-2.5 rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-md shadow-[#0b1530]/20 transition-colors hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24b] focus-visible:ring-offset-2 dark:bg-[#c9a24b] dark:text-[#0b1530] dark:shadow-none dark:hover:bg-[#d8b45f] dark:focus-visible:ring-offset-[#070e20]"
+          >
+            <FontAwesomeIcon icon={faEdit} />
+            Ajouter ou modifier une présence
+          </button>
           <button
             type="button"
             className="inline-flex items-center gap-2.5 rounded-full bg-green-600 px-7 py-3 text-sm font-semibold text-white shadow-md shadow-[#0b1530]/20 transition-colors hover:bg-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24b] focus-visible:ring-offset-2 dark:bg-[#c9a24b] dark:text-[#0b1530] dark:shadow-none dark:hover:bg-[#d8b45f] dark:focus-visible:ring-offset-[#070e20]"
@@ -964,7 +977,7 @@ const CalendarPage = () => {
           />
         </div>
       </div>
-    </div>
+    </div >
   );
 };
 

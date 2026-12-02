@@ -33,7 +33,7 @@ import { providers } from "@/index";
 import { tablesModal } from "@/components/Tables/tablesModal";
 import { PresencesListHookModal } from "./hook";
 import AddPresenceModal from "./new/page";
-import UpdatePresenceModal from "./edit/page";
+import { UpdatePresenceModal } from "./edit/modal";
 import { useToast } from "@/components/toast";
 
 const REQUIRED_ADMIN_ROLES = [
@@ -284,7 +284,7 @@ export default function PresencesList() {
 
               <div className="min-w-0 max-w-full">
                 {showAddPresenceModal && <AddPresenceModal />}
-                {showUpdatePresenceModal && <UpdatePresenceModal />}
+                {showUpdatePresenceModal && <UpdatePresenceModal onClose={() => setShowUpdatePresenceModal(false)} />}
               </div>
             </div>
           </div>
@@ -319,41 +319,41 @@ export default function PresencesList() {
         <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {isLoading
             ? Array.from({ length: 4 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`${CARD} flex min-w-0 animate-pulse items-center justify-between gap-3 p-4 sm:p-5`}
-                >
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <div className="h-3 w-24 max-w-full rounded bg-slate-200 dark:bg-white/10" />
-                    <div className="h-8 w-14 rounded bg-slate-200 dark:bg-white/10" />
-                  </div>
-                  <div className="h-12 w-12 shrink-0 rounded-full bg-slate-100 dark:bg-white/10" />
+              <div
+                key={idx}
+                className={`${CARD} flex min-w-0 animate-pulse items-center justify-between gap-3 p-4 sm:p-5`}
+              >
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div className="h-3 w-24 max-w-full rounded bg-slate-200 dark:bg-white/10" />
+                  <div className="h-8 w-14 rounded bg-slate-200 dark:bg-white/10" />
                 </div>
-              ))
+                <div className="h-12 w-12 shrink-0 rounded-full bg-slate-100 dark:bg-white/10" />
+              </div>
+            ))
             : kpis.map((kpi) => (
-                <div
-                  key={kpi.label}
-                  className={`${CARD} flex items-center justify-between gap-3 p-4 sm:p-5`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words text-xs font-semibold text-gray-500 dark:text-gray-400">
-                      {kpi.label}
-                    </p>
+              <div
+                key={kpi.label}
+                className={`${CARD} flex items-center justify-between gap-3 p-4 sm:p-5`}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-xs font-semibold text-gray-500 dark:text-gray-400">
+                    {kpi.label}
+                  </p>
 
-                    <p
-                      className={`mt-1.5 text-3xl font-extrabold tracking-tight ${kpi.valueTone}`}
-                    >
-                      {kpi.value}
-                    </p>
-                  </div>
-
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${kpi.tone}`}
+                  <p
+                    className={`mt-1.5 text-3xl font-extrabold tracking-tight ${kpi.valueTone}`}
                   >
-                    <FontAwesomeIcon icon={kpi.icon} />
-                  </div>
+                    {kpi.value}
+                  </p>
                 </div>
-              ))}
+
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${kpi.tone}`}
+                >
+                  <FontAwesomeIcon icon={kpi.icon} />
+                </div>
+              </div>
+            ))}
         </div>
 
         {/* TOOLBAR */}
@@ -396,7 +396,7 @@ export default function PresencesList() {
                         : setShowUpdatePresenceModal(true);
                     }
                   }}
-                  className="inline-flex h-10 w-full min-w-0 max-w-full items-center justify-center gap-2 rounded-xl bg-[#359ADE] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#2588C8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFAB02] focus-visible:ring-offset-2 dark:bg-[#359ADE] dark:text-white dark:hover:bg-[#2588C8] sm:w-auto"
+                  className="inline-flex h-10 w-full min-w-0 max-w-full items-center justify-center gap-2 rounded-xl bg-[#359ADE] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#2588C8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFAB02] focus-visible:ring-offset-2 dark:bg-[#359ADE] dark:text-white dark:hover:bg-[#2588C8] sm:w-auto"
                 >
                   <FontAwesomeIcon
                     icon={item.icon || faPlus}
@@ -464,10 +464,10 @@ export default function PresencesList() {
 
                     const extra = u as typeof u & {
                       isConfirmedReason?:
-                        | "PENDING"
-                        | "ACCEPTED"
-                        | "DENIED"
-                        | null;
+                      | "PENDING"
+                      | "ACCEPTED"
+                      | "DENIED"
+                      | null;
                       departureReason?: string | null;
                       reason?: string | null;
                       motif?: string | null;
@@ -478,31 +478,31 @@ export default function PresencesList() {
                     const reasonConfig =
                       reasonStatus === "ACCEPTED"
                         ? {
-                            label: "Confirmé",
-                            className:
-                              "border-emerald-200 bg-emerald-50 text-emerald-700",
-                            icon: faCheckCircle,
-                          }
+                          label: "Confirmé",
+                          className:
+                            "border-emerald-200 bg-emerald-50 text-emerald-700",
+                          icon: faCheckCircle,
+                        }
                         : reasonStatus === "DENIED"
                           ? {
-                              label: "Rejeté",
-                              className:
-                                "border-red-200 bg-red-50 text-red-700",
-                              icon: faTimesCircle,
-                            }
+                            label: "Rejeté",
+                            className:
+                              "border-red-200 bg-red-50 text-red-700",
+                            icon: faTimesCircle,
+                          }
                           : reasonStatus === "PENDING"
                             ? {
-                                label: "En attente",
-                                className:
-                                  "border-amber-200 bg-amber-50 text-amber-700",
-                                icon: faHourglassHalf,
-                              }
+                              label: "En attente",
+                              className:
+                                "border-amber-200 bg-amber-50 text-amber-700",
+                              icon: faHourglassHalf,
+                            }
                             : {
-                                label: "Non renseigné",
-                                className:
-                                  "border-gray-200 bg-gray-100 text-gray-500",
-                                icon: faExclamationCircle,
-                              };
+                              label: "Non renseigné",
+                              className:
+                                "border-gray-200 bg-gray-100 text-gray-500",
+                              icon: faExclamationCircle,
+                            };
 
                     const reasonText =
                       extra.departureReason || extra.reason || extra.motif;
@@ -629,13 +629,13 @@ export default function PresencesList() {
                             <span className="break-words">
                               {u.createdAt
                                 ? new Date(u.createdAt).toLocaleDateString(
-                                    "fr-FR",
-                                    {
-                                      day: "2-digit",
-                                      month: "short",
-                                      year: "numeric",
-                                    }
-                                  )
+                                  "fr-FR",
+                                  {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                  }
+                                )
                                 : "—"}
                             </span>
                           </div>
@@ -703,13 +703,12 @@ export default function PresencesList() {
                               </span>
 
                               <span
-                                className={`shrink-0 text-xs font-extrabold ${
-                                  punctualityPercent === 100
-                                    ? "text-emerald-600"
-                                    : punctualityPercent >= 50
-                                      ? "text-amber-600"
-                                      : "text-rose-500"
-                                }`}
+                                className={`shrink-0 text-xs font-extrabold ${punctualityPercent === 100
+                                  ? "text-emerald-600"
+                                  : punctualityPercent >= 50
+                                    ? "text-amber-600"
+                                    : "text-rose-500"
+                                  }`}
                               >
                                 {punctualityPercent}%
                               </span>
@@ -717,13 +716,12 @@ export default function PresencesList() {
 
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                               <div
-                                className={`h-full rounded-full ${
-                                  punctualityPercent === 100
-                                    ? "bg-emerald-500"
-                                    : punctualityPercent >= 50
-                                      ? "bg-amber-500"
-                                      : "bg-rose-500"
-                                }`}
+                                className={`h-full rounded-full ${punctualityPercent === 100
+                                  ? "bg-emerald-500"
+                                  : punctualityPercent >= 50
+                                    ? "bg-amber-500"
+                                    : "bg-rose-500"
+                                  }`}
                                 style={{ width: `${punctualityPercent}%` }}
                               />
                             </div>
