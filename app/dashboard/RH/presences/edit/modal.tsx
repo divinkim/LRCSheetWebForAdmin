@@ -1,4 +1,3 @@
-
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -17,6 +16,15 @@ import { providers } from "@/index";
 import { useState } from "react";
 import { useToast } from "@/components/toast";
 import { AttendancesListDto } from "@/types/global";
+import {
+  RH_CARD,
+  RH_FIELD_BASE,
+  RH_BTN_PRIMARY,
+  RH_SEARCH_BASE,
+  RHPill,
+  RHField,
+  RHSectionTitle,
+} from "@/app/dashboard/RH/_ui";
 
 type UpdatePresence = {
     usersId: number[];
@@ -66,9 +74,6 @@ export function UpdatePresenceModal({
 
     const toast = useToast();
 
-    const inputClass =
-        "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
-
     const updateInput = (
         field: "arrivalTime" | "breakStartTime" | "resumeTime" | "departureTime",
         value: string | null
@@ -79,7 +84,6 @@ export function UpdatePresenceModal({
         }));
     };
 
-    // Sélection / désélection d'un collaborateur
     function onSelect(
         UserId: number,
         SalaryId: number,
@@ -109,7 +113,6 @@ export function UpdatePresenceModal({
         });
     }
 
-    // Sélectionner tous les collaborateurs
     function selectAllUser() {
         const selectedUsers = onSelectAllUser();
 
@@ -122,7 +125,6 @@ export function UpdatePresenceModal({
         }));
     }
 
-    // Désélectionner tous les collaborateurs
     function deselectAllUser() {
         setInputs((prev) => ({
             ...prev,
@@ -133,7 +135,6 @@ export function UpdatePresenceModal({
         }));
     }
 
-    // Recherche des collaborateurs
     function onSearch(value: string) {
         setSearch(value);
 
@@ -148,7 +149,6 @@ export function UpdatePresenceModal({
         setUsersCloned(filteredUsers);
     }
 
-    // Ajouter une date
     function addDate() {
         if (!selectedDate || inputs.dates.includes(selectedDate)) return;
 
@@ -160,7 +160,6 @@ export function UpdatePresenceModal({
         setSelectedDate("");
     }
 
-    // Supprimer une date
     function removeDate(date: string) {
         setInputs((prev) => ({
             ...prev,
@@ -168,7 +167,6 @@ export function UpdatePresenceModal({
         }));
     }
 
-    // Soumission
     const handleSubmit = async () => {
         if (inputs.dates.length === 0) {
             return toast.error(
@@ -232,87 +230,69 @@ export function UpdatePresenceModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/70 p-2 backdrop-blur-sm sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/50 p-2 backdrop-blur-sm sm:p-4">
+            <div className={`${RH_CARD} flex max-h-[96dvh] w-full max-w-4xl min-w-0 flex-col overflow-hidden shadow-2xl`}>
+                <div className="flex h-1 w-full shrink-0">
+                    <div className="w-1/3 bg-[#359ADE]" />
+                    <div className="w-1/3 bg-[#FFAB02]" />
+                    <div className="w-1/3 bg-[#359ADE]/40" />
+                </div>
 
-            {/* FENÊTRE MODALE */}
-            <div className="flex max-h-[96dvh] w-full max-w-4xl min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-3xl">
-
-                {/* HEADER FIXE */}
-                <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-900 sm:px-7 sm:py-5">
+                <div className="shrink-0 bg-[#10243E] px-4 py-4 sm:px-7 sm:py-5">
                     <div className="flex min-w-0 items-center justify-between gap-3">
-
                         <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white shadow-md shadow-blue-700/20 sm:h-12 sm:w-12">
-                                <FontAwesomeIcon
-                                    icon={faClock}
-                                    className="text-lg"
-                                />
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFAB02] text-[#10243E] shadow-lg shadow-[#FFAB02]/20 sm:h-12 sm:w-12">
+                                <FontAwesomeIcon icon={faClock} className="text-lg" />
                             </div>
-
                             <div className="min-w-0">
-                                <h2 className="text-base font-bold text-slate-800 dark:text-white sm:text-xl">
+                                <h2 className="break-words text-base font-bold text-white sm:text-xl">
                                     Ajouter ou modifier une présence
                                 </h2>
-
-                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+                                <p className="mt-1 text-xs text-slate-300/75 sm:text-sm">
                                     Configurez les horaires et sélectionnez les collaborateurs concernés.
                                 </p>
                             </div>
                         </div>
 
-                        {/* BOUTON FERMER */}
                         <button
                             type="button"
                             onClick={onClose}
                             aria-label="Fermer la fenêtre"
                             title="Fermer"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-red-500/30 dark:hover:bg-red-500/10 dark:hover:text-red-400 sm:h-10 sm:w-10"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-white transition hover:bg-white/20 sm:h-10 sm:w-10"
                         >
                             <FontAwesomeIcon icon={faTimes} />
                         </button>
                     </div>
                 </div>
 
-                {/* CONTENU SCROLLABLE */}
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
-
-                    <div className="mb-5 flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-3 dark:border-orange-500/20 dark:bg-orange-500/10">
-                        <span className="text-sm font-bold text-orange-600">*</span>
-                        <p className="text-xs text-orange-700 dark:text-orange-300">
+                    <div className="mb-5 flex items-center gap-2 rounded-xl border border-[#FFAB02]/25 bg-[#FFAB02]/10 px-3 py-3">
+                        <span className="text-sm font-bold text-[#d18c00] dark:text-[#FFAB02]">*</span>
+                        <p className="text-xs text-[#d18c00] dark:text-[#FFAB02]">
                             Les dates et les collaborateurs sont obligatoires.
                         </p>
                     </div>
 
-                    {/* DATES */}
                     <section className="mb-7">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700/10 text-blue-700 dark:text-blue-400">
-                                    <FontAwesomeIcon icon={faCalendarAlt} />
-                                </div>
+                        <RHSectionTitle
+                          eyebrow="Calendrier"
+                          title="Dates de présence"
+                          subtitle="Ajoutez une ou plusieurs dates."
+                          aside={
+                            <RHPill tone="blue">
+                              {inputs.dates.length} date(s)
+                            </RHPill>
+                          }
+                        />
 
-                                <div>
-                                    <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                                        Dates de présence
-                                    </h3>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Ajoutez une ou plusieurs dates.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <span className="rounded-full bg-blue-700/10 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
-                                {inputs.dates.length} date(s)
-                            </span>
-                        </div>
-
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50 sm:p-4">
+                        <div className={`${RH_CARD} p-3 sm:p-4`}>
                             <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
                                 <input
                                     type="date"
                                     value={selectedDate}
                                     onChange={(e) => setSelectedDate(e.target.value)}
-                                    className={inputClass}
+                                    className={RH_FIELD_BASE}
                                 />
 
                                 <button
@@ -322,8 +302,9 @@ export function UpdatePresenceModal({
                                         !selectedDate ||
                                         inputs.dates.includes(selectedDate)
                                     }
-                                    className="shrink-0 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                    className={`${RH_BTN_PRIMARY} w-full sm:w-auto`}
                                 >
+                                    <FontAwesomeIcon icon={faCalendarAlt} />
                                     Ajouter la date
                                 </button>
                             </div>
@@ -343,7 +324,7 @@ export function UpdatePresenceModal({
                                                     dates: [],
                                                 }))
                                             }
-                                            className="text-xs font-semibold text-red-500 transition hover:text-red-700"
+                                            className="text-xs font-semibold text-rose-500 transition hover:text-rose-700"
                                         >
                                             Tout effacer
                                         </button>
@@ -353,14 +334,13 @@ export function UpdatePresenceModal({
                                         {inputs.dates.map((date) => (
                                             <div
                                                 key={date}
-                                                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-blue-200 bg-white px-3 py-2.5 dark:border-blue-500/30 dark:bg-slate-900"
+                                                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#359ADE]/20 bg-[#359ADE]/5 px-3 py-2.5 dark:border-[#359ADE]/20 dark:bg-[#359ADE]/10"
                                             >
                                                 <div className="flex min-w-0 items-center gap-2">
                                                     <FontAwesomeIcon
                                                         icon={faCalendarAlt}
-                                                        className="shrink-0 text-sm text-blue-700 dark:text-blue-400"
+                                                        className="shrink-0 text-sm text-[#359ADE] dark:text-[#8ccfff]"
                                                     />
-
                                                     <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
                                                         {new Date(`${date}T00:00:00`).toLocaleDateString(
                                                             "fr-FR",
@@ -378,7 +358,7 @@ export function UpdatePresenceModal({
                                                     type="button"
                                                     onClick={() => removeDate(date)}
                                                     aria-label={`Retirer la date ${date}`}
-                                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-600"
                                                 >
                                                     <span className="text-xl leading-none">
                                                         ×
@@ -389,7 +369,7 @@ export function UpdatePresenceModal({
                                     </div>
                                 </div>
                             ) : (
-                                <div className="mt-3 rounded-xl border border-dashed border-slate-300 px-3 py-5 text-center dark:border-slate-600">
+                                <div className="mt-3 rounded-xl border border-dashed border-slate-300 px-3 py-5 text-center dark:border-white/10">
                                     <FontAwesomeIcon
                                         icon={faCalendarAlt}
                                         className="mb-2 text-xl text-slate-400"
@@ -402,22 +382,13 @@ export function UpdatePresenceModal({
                         </div>
                     </section>
 
-                    {/* HORAIRES */}
                     <section className="mb-7">
-                        <div className="mb-3 flex items-center gap-2">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-500">
-                                <FontAwesomeIcon icon={faClock} />
-                            </div>
-
-                            <div>
-                                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                                    Horaires de présence
-                                </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    Définissez les heures applicables aux dates choisies.
-                                </p>
-                            </div>
-                        </div>
+                        <RHSectionTitle
+                          eyebrow="Horaires"
+                          title="Horaires de présence"
+                          subtitle="Définissez les heures applicables aux dates choisies."
+                          tone="orange"
+                        />
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {[
@@ -438,14 +409,7 @@ export function UpdatePresenceModal({
                                     field: "departureTime" as const,
                                 },
                             ].map((item) => (
-                                <div
-                                    key={item.field}
-                                    className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/40"
-                                >
-                                    <label className="mb-2 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                        {item.label}
-                                    </label>
-
+                                <RHField key={item.field} label={item.label}>
                                     <input
                                         type="time"
                                         value={inputs[item.field] ?? ""}
@@ -455,59 +419,45 @@ export function UpdatePresenceModal({
                                                 e.target.value || null
                                             )
                                         }
-                                        className={inputClass}
+                                        className={RH_FIELD_BASE}
                                     />
-                                </div>
+                                </RHField>
                             ))}
                         </div>
                     </section>
 
-                    {/* COLLABORATEURS */}
                     <section className="mb-2">
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700/10 text-blue-700 dark:text-blue-400">
-                                    <FontAwesomeIcon icon={faUsers} />
-                                </div>
+                        <RHSectionTitle
+                          eyebrow="Équipe"
+                          title="Collaborateurs"
+                          subtitle="Choisissez les personnes concernées."
+                          aside={
+                            <RHPill tone="blue">
+                              {inputs.usersId.length} sélectionné(s)
+                            </RHPill>
+                          }
+                        />
 
-                                <div>
-                                    <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                                        Collaborateurs
-                                    </h3>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Choisissez les personnes concernées.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <span className="rounded-full bg-blue-700 px-3 py-1.5 text-xs font-bold text-white">
-                                {inputs.usersId.length} sélectionné(s)
-                            </span>
-                        </div>
-
-                        {/* RECHERCHE */}
                         <div className="relative mb-3">
                             <input
                                 type="text"
                                 value={search}
                                 placeholder="Rechercher un collaborateur..."
                                 onChange={(e) => onSearch(e.target.value)}
-                                className={`${inputClass} pr-11`}
+                                className={`${RH_SEARCH_BASE} pr-11`}
                             />
-
                             <FontAwesomeIcon
                                 icon={faSearch}
                                 className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
                             />
                         </div>
 
-                        {/* ACTIONS DE SÉLECTION */}
                         <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <button
                                 type="button"
                                 onClick={selectAllUser}
                                 disabled={isLoading || usersCloned.length === 0}
-                                className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                className={`${RH_BTN_PRIMARY} w-full`}
                             >
                                 <FontAwesomeIcon icon={faUsers} />
                                 Tout sélectionner
@@ -517,15 +467,14 @@ export function UpdatePresenceModal({
                                 type="button"
                                 onClick={deselectAllUser}
                                 disabled={inputs.usersId.length === 0}
-                                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-500/10"
+                                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FFAB02] px-4 text-xs font-bold text-[#10243E] shadow-md shadow-[#FFAB02]/20 transition-all hover:bg-[#e09902] disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
                             >
                                 <FontAwesomeIcon icon={faFolderOpen} />
                                 Tout désélectionner
                             </button>
                         </div>
 
-                        {/* LISTE DES COLLABORATEURS */}
-                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50 sm:p-3">
+                        <div className={`${RH_CARD} overflow-hidden p-2 sm:p-3`}>
                             <div className="max-h-[350px] min-h-[160px] space-y-2 overflow-y-auto overscroll-contain pr-1">
                                 {usersCloned.length > 0 && !isLoading && (
                                     usersCloned.map((user) => {
@@ -534,10 +483,10 @@ export function UpdatePresenceModal({
                                         return (
                                             <label
                                                 key={user.id}
-                                                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                                                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition-all ${
                                                     selected
-                                                        ? "border-blue-500 bg-blue-50 dark:border-blue-500/50 dark:bg-blue-500/10"
-                                                        : "border-transparent bg-white hover:border-slate-300 dark:bg-slate-900 dark:hover:border-slate-600"
+                                                        ? "border-[#359ADE]/40 bg-[#359ADE]/10 dark:border-[#359ADE]/30"
+                                                        : "border-transparent bg-slate-50 hover:border-[#359ADE]/30 hover:bg-[#359ADE]/5 dark:bg-white/[0.03] dark:hover:bg-[#359ADE]/10"
                                                 }`}
                                             >
                                                 <div className="flex min-w-0 items-center gap-3">
@@ -548,14 +497,12 @@ export function UpdatePresenceModal({
                                                                 : "/images/clientProfile.png"
                                                         }
                                                         alt={`${user.firstname} ${user.lastname}`}
-                                                        className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover sm:h-11 sm:w-11"
+                                                        className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover dark:border-white/10 sm:h-11 sm:w-11"
                                                     />
-
                                                     <div className="min-w-0">
                                                         <h4 className="break-words text-sm font-semibold text-slate-800 dark:text-white">
                                                             {user.firstname} {user.lastname}
                                                         </h4>
-
                                                         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                                                             Collaborateur
                                                         </p>
@@ -573,7 +520,7 @@ export function UpdatePresenceModal({
                                                             user.EnterpriseId
                                                         )
                                                     }
-                                                    className="h-5 w-5 shrink-0 cursor-pointer accent-blue-700"
+                                                    className="h-5 w-5 shrink-0 cursor-pointer accent-[#359ADE]"
                                                 />
                                             </label>
                                         );
@@ -584,7 +531,7 @@ export function UpdatePresenceModal({
                                     <div className="flex min-h-[160px] flex-col items-center justify-center gap-3">
                                         <FontAwesomeIcon
                                             icon={faSpinner}
-                                            className="animate-spin text-2xl text-blue-700"
+                                            className="animate-spin text-2xl text-[#359ADE]"
                                         />
                                         <p className="text-xs text-slate-500 dark:text-slate-400">
                                             Chargement des collaborateurs...
@@ -594,16 +541,13 @@ export function UpdatePresenceModal({
 
                                 {usersCloned.length === 0 && !isLoading && (
                                     <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 text-center">
-                                        <FontAwesomeIcon
-                                            icon={faFolderOpen}
-                                            className="text-3xl text-slate-400"
-                                        />
-
+                                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE]">
+                                            <FontAwesomeIcon icon={faFolderOpen} className="text-xl" />
+                                        </div>
                                         <div>
-                                            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                                            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                                                 Aucun collaborateur trouvé
                                             </p>
-
                                             <p className="mt-1 text-xs text-slate-400">
                                                 Essayez une autre recherche.
                                             </p>
@@ -615,14 +559,12 @@ export function UpdatePresenceModal({
                     </section>
                 </div>
 
-                {/* FOOTER FIXE */}
-                <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900 sm:px-7 sm:py-4">
+                <div className="shrink-0 border-t border-slate-200/80 bg-[#f8fafc]/60 px-4 py-3 dark:border-white/[0.07] dark:bg-white/[0.02] sm:px-7 sm:py-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-center sm:text-left">
                             <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                                 {inputs.usersId.length} collaborateur(s) sélectionné(s)
                             </p>
-
                             <p className="mt-1 text-xs text-slate-400">
                                 {inputs.dates.length} date(s) programmée(s)
                             </p>
@@ -632,7 +574,7 @@ export function UpdatePresenceModal({
                             type="button"
                             disabled={loadingBtn}
                             onClick={handleSubmit}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:min-w-[210px]"
+                            className={`${RH_BTN_PRIMARY} w-full sm:w-auto sm:min-w-[210px]`}
                         >
                             {loadingBtn ? (
                                 <>
@@ -648,7 +590,6 @@ export function UpdatePresenceModal({
                         </button>
                     </div>
                 </div>
-
             </div>
         </div>
     );

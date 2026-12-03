@@ -7,8 +7,6 @@ import { useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSearch,
-  faChevronLeft,
-  faChevronRight,
   faTrashAlt,
   faEye,
   faPlus,
@@ -20,12 +18,37 @@ import {
   faCheck,
   faTimes,
   faCalendarXmark,
+  faUserGroup,
 } from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 
 import { providers } from "@/index";
 import { useToast } from "@/components/toast";
 import { AppointmentListDto, AppointmentsResponseDto } from "@/types/global";
+import { cn } from "@/lib/utils";
+import {
+  RHHero,
+  RHAsideStat,
+  RHSectionTitle,
+  RHStatCard,
+  RHPill,
+  RHEmptyState,
+  RHPagination,
+  RH_PAGE,
+  RH_CONTAINER,
+  RH_CARD,
+  RH_SEARCH_BASE,
+  RH_TABLE,
+  RH_TABLE_HEAD,
+  RH_TH,
+  RH_TABLE_ROW,
+  RH_TD,
+  RH_SKELETON,
+  RH_BTN_PRIMARY,
+  RH_BTN_SECONDARY,
+  RH_BTN_GHOST,
+} from "@/app/dashboard/APPOINTMENT/_ui";
 
 export type AppointmentData = {
   id?: number;
@@ -44,7 +67,7 @@ export type AppointmentData = {
   };
 };
 
-const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Admin_Enterprise"]
+const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Admin_Enterprise"];
 const PAGE_SIZE = 8;
 
 /* ------------------------------------------------------------------ */
@@ -89,16 +112,20 @@ const STATUS_STYLES: Record<StatusKind, { label: string; badge: string; dot: str
   },
 };
 
+const STATUS_TONES: Record<StatusKind, "emerald" | "amber" | "rose" | "slate"> = {
+  accepted: "emerald",
+  pending: "amber",
+  rejected: "rose",
+  unknown: "slate",
+};
+
 function StatusBadge({ status }: { status: string }) {
   const kind = statusKind(status);
   const style = STATUS_STYLES[kind];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${style.badge}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+    <RHPill tone={STATUS_TONES[kind]} dot>
       {kind === "unknown" ? status || style.label : style.label}
-    </span>
+    </RHPill>
   );
 }
 
@@ -108,7 +135,6 @@ function StatusBadge({ status }: { status: string }) {
 
 function formatDate(value?: string | null) {
   if (!value) return "—";
-  // "YYYY-MM-DD..." : on évite le décalage de fuseau horaire
   const m = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
   const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -139,50 +165,26 @@ const swalPopup = "dark:bg-slate-800 dark:text-white rounded-2xl border dark:bor
 /* Composants                                                          */
 /* ------------------------------------------------------------------ */
 
-function KpiCard({
-  label,
-  value,
-  loading,
-  icon,
-  tone,
-}: {
-  label: string;
-  value: number;
-  loading: boolean;
-  icon: typeof faCalendarAlt;
-  tone: string;
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-      <div>
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
-        {loading ? (
-          <div className="mt-2 h-8 w-16 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
-        ) : (
-          <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-slate-50">
-            {value}
-          </p>
-        )}
-      </div>
-      <div className={`flex h-12 w-12 items-center justify-center rounded-xl text-lg ${tone}`}>
-        <FontAwesomeIcon icon={icon} />
-      </div>
-    </div>
-  );
-}
+const ACTION_TONES: Record<string, string> = {
+  blue: "text-[#359ADE] dark:text-[#8ccfff]",
+  emerald: "text-emerald-600 dark:text-emerald-400",
+  amber: "text-amber-600 dark:text-amber-400",
+  rose: "text-rose-600 dark:text-rose-400",
+  slate: "text-slate-500 dark:text-slate-400",
+};
 
 function ActionButton({
   label,
   onClick,
   disabled,
   icon,
-  className,
+  tone = "slate",
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
-  icon: typeof faEye;
-  className: string;
+  icon: IconDefinition;
+  tone?: keyof typeof ACTION_TONES;
 }) {
   return (
     <button
@@ -191,9 +193,13 @@ function ActionButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-lg p-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-30 ${className}`}
+      className={cn(
+        RH_BTN_GHOST,
+        ACTION_TONES[tone],
+        "hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10"
+      )}
     >
-      <FontAwesomeIcon icon={icon} className="h-4 w-4" />
+      <FontAwesomeIcon icon={icon} className="text-sm" />
     </button>
   );
 }
@@ -334,7 +340,6 @@ export default function AppointmentsList() {
       apt.User ? `${apt.User.firstname} ${apt.User.lastname}` : "N/A",
     ]);
 
-    // BOM UTF-8 + séparateur ";" pour une ouverture correcte dans Excel (accents)
     const csv =
       "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -428,173 +433,197 @@ export default function AppointmentsList() {
   ];
 
   return (
-    <div className="min-h-screen w-full bg-slate-50/50 p-4 transition-colors dark:bg-slate-950 sm:p-6 lg:p-8">
-      <main className="mx-auto max-w-7xl space-y-6">
-        {/* En-tête */}
-        <header className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-lg text-white shadow-sm shadow-blue-600/20">
-              <FontAwesomeIcon icon={faCalendarAlt} />
-            </span>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                Gestion des rendez-vous
-              </h1>
-              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                Planification, suivi et consultation des demandes de rendez-vous.
-              </p>
-            </div>
+    <main className={RH_PAGE}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+      />
+      <div className={RH_CONTAINER}>
+        <RHHero
+          label="Gestion des rendez-vous"
+          title="Rendez-vous"
+          description="Planification, suivi et consultation des demandes de rendez-vous."
+          icon={faCalendarAlt}
+          chips={[
+            { label: "Accueil", icon: faCalendarAlt },
+            { label: "Demandes", icon: faUserGroup, tone: "orange" },
+          ]}
+          aside={
+            <RHAsideStat
+              label="Rendez-vous"
+              value={stats.total}
+              caption="Demandes"
+              icon={faCalendarAlt}
+              loading={loading}
+            />
+          }
+        />
+
+        <section className="space-y-4">
+          <RHSectionTitle
+            eyebrow="Vue d'ensemble"
+            title="Statistiques des rendez-vous"
+            subtitle="Suivi des demandes et de leur état de traitement."
+          />
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
+            <RHStatCard
+              label="Total rendez-vous"
+              value={stats.total}
+              icon={faCalendarAlt}
+              tone="blue"
+              loading={loading}
+              caption="Toutes demandes"
+            />
+            <RHStatCard
+              label="Acceptés / confirmés"
+              value={stats.accepted}
+              icon={faCalendarCheck}
+              tone="emerald"
+              loading={loading}
+            />
+            <RHStatCard
+              label="En attente"
+              value={stats.pending}
+              icon={faClock}
+              tone="amber"
+              loading={loading}
+            />
           </div>
+        </section>
 
-          <Link
-            href="/dashboard/APPOINTMENT/new"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all hover:bg-blue-700 active:scale-[0.98] active:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:hover:bg-blue-500 dark:focus-visible:ring-offset-slate-950"
-          >
-            <FontAwesomeIcon icon={faPlus} className="text-sm" />
-            Nouveau RDV
-          </Link>
-        </header>
-
-        {/* Indicateurs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <KpiCard
-            label="Total rendez-vous"
-            value={stats.total}
-            loading={loading}
-            icon={faCalendarAlt}
-            tone="bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400"
+        <section className="min-w-0 space-y-4">
+          <RHSectionTitle
+            eyebrow="Répertoire"
+            title="Liste des rendez-vous"
+            subtitle="Consultez, acceptez ou rejetez les demandes de rendez-vous."
+            aside={
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {filteredAppointments.length} résultat(s)
+              </div>
+            }
           />
-          <KpiCard
-            label="Acceptés / confirmés"
-            value={stats.accepted}
-            loading={loading}
-            icon={faCalendarCheck}
-            tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-400"
-          />
-          <KpiCard
-            label="En attente"
-            value={stats.pending}
-            loading={loading}
-            icon={faClock}
-            tone="bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400"
-          />
-        </div>
 
-        {/* Tableau */}
-
-        {/* Tableau */}
-        <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          {/* Barre d'outils */}
-          <div className="min-w-0 space-y-4 border-b border-slate-200/80 p-4 dark:border-slate-800">
-            <div className="flex min-w-0 flex-col items-stretch justify-between gap-3 lg:flex-row lg:items-center">
-              <div className="relative w-full min-w-0 lg:max-w-md">
+          <div className={`${RH_CARD} min-w-0 p-3 sm:p-4`}>
+            <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative min-w-0 flex-1">
                 <FontAwesomeIcon
                   icon={faSearch}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
                 />
                 <input
                   type="search"
-                  placeholder="Rechercher par nom, motif, collaborateur…"
+                  placeholder="Rechercher par nom, motif, collaborateur..."
                   value={search}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
+                  className={RH_SEARCH_BASE}
                 />
               </div>
 
-              <button
-                onClick={exportToCSV}
-                disabled={filteredAppointments.length === 0}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/60"
-                title="Exporter au format CSV"
-              >
-                <FontAwesomeIcon icon={faFileDownload} className="text-slate-400" />
-                Exporter
-              </button>
-            </div>
+              <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:shrink-0">
+                <button
+                  type="button"
+                  onClick={exportToCSV}
+                  disabled={filteredAppointments.length === 0}
+                  className={RH_BTN_SECONDARY}
+                  title="Exporter au format CSV"
+                >
+                  <FontAwesomeIcon icon={faFileDownload} />
+                  <span>Exporter CSV</span>
+                </button>
 
-            {/* Filtres par statut */}
-            <div role="tablist" aria-label="Filtrer par statut" className="flex flex-wrap gap-1.5">
-              {tabs.map((tab) => {
-                const active = selectedStatus === tab.value;
-
-                return (
-                  <button
-                    key={tab.value}
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleStatusFilterChange(tab.value)}
-                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${active
-                        ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
-                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                      }`}
-                  >
-                    {tab.label}
-                    <span
-                      className={`rounded-full px-1.5 text-xs tabular-nums ${active
-                          ? "bg-white/20 text-white"
-                          : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                        }`}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
+                <Link href="/dashboard/APPOINTMENT/new" className={RH_BTN_PRIMARY}>
+                  <FontAwesomeIcon icon={faPlus} />
+                  <span>Nouveau RDV</span>
+                </Link>
+              </div>
             </div>
           </div>
+        </section>
 
-          {/* Tableau à largeur fixe */}
-          <div className="w-full min-w-0 overflow-hidden">
-            <table className="w-full table-fixed text-left text-sm text-slate-600 dark:text-slate-300">
-              <colgroup>
-                <col className="w-[17%]" />
-                <col className="w-[18%]" />
-                <col className="w-[15%]" />
-                <col className="w-[14%]" />
-                <col className="w-[16%]" />
-                <col className="w-[10%]" />
-                <col className="w-[10%]" />
-              </colgroup>
+        <div className={`${RH_CARD} min-w-0 overflow-hidden`}>
+          <div
+            role="tablist"
+            aria-label="Filtrer par statut"
+            className="flex flex-wrap gap-2 border-b border-slate-200/80 p-3 sm:p-4 dark:border-white/[0.07]"
+          >
+            {tabs.map((tab) => {
+              const active = selectedStatus === tab.value;
 
-              <thead className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+              return (
+                <button
+                  key={tab.value}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleStatusFilterChange(tab.value)}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all",
+                    active
+                      ? "border-[#359ADE] bg-[#359ADE] text-white shadow-md shadow-[#359ADE]/20"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-[#359ADE]/40 hover:bg-[#359ADE]/5 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+                  )}
+                >
+                  {tab.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="w-full min-w-0 max-w-full overflow-x-auto">
+            <table className={RH_TABLE}>
+              <thead className={RH_TABLE_HEAD}>
                 <tr>
-                  <th scope="col" className="break-words px-2 py-3 sm:px-4 lg:px-6">Client</th>
-                  <th scope="col" className="break-words px-2 py-3 sm:px-4 lg:px-6">Contact</th>
-                  <th scope="col" className="break-words px-2 py-3 sm:px-4 lg:px-6">Collaborateur</th>
-                  <th scope="col" className="break-words px-2 py-3 sm:px-4 lg:px-6">Date & heure</th>
-                  <th scope="col" className="break-words px-2 py-3 sm:px-4 lg:px-6">Motif</th>
-                  <th scope="col" className="break-words px-2 py-3 sm:px-4 lg:px-6">Statut</th>
-                  <th scope="col" className="px-1 py-3 text-center sm:px-2">Actions</th>
+                  <th className={`${RH_TH} px-5`}>Client</th>
+                  <th className={`${RH_TH} px-5`}>Contact</th>
+                  <th className={`${RH_TH} px-5`}>Collaborateur</th>
+                  <th className={`${RH_TH} px-5`}>Date &amp; heure</th>
+                  <th className={`${RH_TH} px-5`}>Motif</th>
+                  <th className={`${RH_TH} px-5`}>Statut</th>
+                  <th className={`${RH_TH} px-5 text-right`}>Actions</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+              <tbody>
                 {loading ? (
                   Array.from({ length: PAGE_SIZE }).map((_, index) => (
                     <tr key={index} className="animate-pulse">
-                      <td className="px-2 py-4 sm:px-4">
+                      <td className={RH_TD}>
                         <div className="flex items-center gap-2">
-                          <div className="h-9 w-9 shrink-0 rounded-full bg-slate-200 dark:bg-slate-800" />
-                          <div className="h-4 w-full max-w-20 rounded-md bg-slate-200 dark:bg-slate-800" />
+                          <div className={`h-9 w-9 rounded-full ${RH_SKELETON}`} />
+                          <div className={`h-4 w-28 ${RH_SKELETON}`} />
                         </div>
                       </td>
-                      <td className="px-2 py-4 sm:px-4">
-                        <div className="h-4 w-full max-w-24 rounded-md bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}>
+                        <div className={`h-4 w-32 ${RH_SKELETON}`} />
                       </td>
-                      <td className="px-2 py-4 sm:px-4">
-                        <div className="h-4 w-full max-w-20 rounded-md bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}>
+                        <div className={`h-4 w-28 ${RH_SKELETON}`} />
                       </td>
-                      <td className="px-2 py-4 sm:px-4">
-                        <div className="h-4 w-full max-w-20 rounded-md bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}>
+                        <div className={`h-4 w-24 ${RH_SKELETON}`} />
                       </td>
-                      <td className="px-2 py-4 sm:px-4">
-                        <div className="h-4 w-full max-w-24 rounded-md bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}>
+                        <div className={`h-4 w-40 ${RH_SKELETON}`} />
                       </td>
-                      <td className="px-2 py-4 sm:px-4">
-                        <div className="h-6 w-full max-w-16 rounded-full bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}>
+                        <div className={`h-6 w-24 rounded-full ${RH_SKELETON}`} />
                       </td>
-                      <td className="px-1 py-4 sm:px-2">
-                        <div className="ml-auto h-8 w-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}>
+                        <div className="flex items-center justify-end gap-2">
+                          {Array.from({ length: 4 }).map((__, i) => (
+                            <div key={i} className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
+                          ))}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -604,54 +633,42 @@ export default function AppointmentsList() {
                     const time = formatTime(item.time);
 
                     return (
-                      <tr
-                        key={item.id ?? idx}
-                        className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
-                      >
-                        {/* Client */}
-                        <td className="px-2 py-4 sm:px-4 lg:px-6">
+                      <tr key={item.id ?? idx} className={RH_TABLE_ROW}>
+                        <td className={`${RH_TD} whitespace-nowrap`}>
                           <div className="flex min-w-0 items-center gap-2">
-                            <span
-                              aria-hidden="true"
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300"
-                            >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#359ADE]/10 text-xs font-bold text-[#359ADE] dark:text-[#8ccfff]">
                               {initials(item.fullName) || (
                                 <FontAwesomeIcon icon={faUser} className="h-3 w-3" />
                               )}
                             </span>
-                            <span className="min-w-0 break-words font-semibold text-slate-900 dark:text-slate-100 [overflow-wrap:anywhere]">
+                            <span className="min-w-0 truncate font-semibold text-slate-900 dark:text-slate-100">
                               {item.fullName}
                             </span>
                           </div>
                         </td>
 
-                        {/* Contact */}
-                        <td className="px-2 py-4 sm:px-4 lg:px-6">
-                          <div className="flex min-w-0 flex-col gap-1">
-                            <span className="break-words font-medium text-slate-800 dark:text-slate-200 [overflow-wrap:anywhere]">
+                        <td className={RH_TD}>
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="font-medium text-slate-800 dark:text-slate-200">
                               {item.phone}
                             </span>
-                            <span className="break-all text-xs text-slate-400">
+                            <span className="truncate text-xs text-slate-400">
                               {item.email || "—"}
                             </span>
                           </div>
                         </td>
 
-                        {/* Collaborateur */}
-                        <td className="px-2 py-4 sm:px-4 lg:px-6">
+                        <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                           {item.User ? (
-                            <span className="break-words font-medium text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]">
-                              {item.User.firstname} {item.User.lastname}
-                            </span>
+                            `${item.User.firstname} ${item.User.lastname}`
                           ) : (
                             <span className="text-slate-400">Non assigné</span>
                           )}
                         </td>
 
-                        {/* Date & heure */}
-                        <td className="px-2 py-4 sm:px-4 lg:px-6">
+                        <td className={`${RH_TD} whitespace-nowrap`}>
                           <div className="flex min-w-0 flex-col">
-                            <span className="break-words font-medium text-slate-800 dark:text-slate-200">
+                            <span className="font-medium text-slate-800 dark:text-slate-200">
                               {formatDate(item.date)}
                             </span>
                             <span className="text-xs tabular-nums text-slate-400">
@@ -660,58 +677,53 @@ export default function AppointmentsList() {
                           </div>
                         </td>
 
-                        {/* Motif */}
-                        <td className="px-2 py-4 sm:px-4 lg:px-6">
-                          <p
-                            className="line-clamp-2 break-words [overflow-wrap:anywhere]"
+                        <td className={`${RH_TD} text-slate-600 dark:text-slate-400`}>
+                          <div
+                            className="max-w-[240px] truncate"
                             title={item.reason || undefined}
                           >
-                            {item.reason || <span className="text-slate-400">—</span>}
-                          </p>
-                        </td>
-
-                        {/* Statut */}
-                        <td className="px-2 py-4 sm:px-4 lg:px-6">
-                          <div className="min-w-0">
-                            <StatusBadge status={item.status} />
+                            {item.reason || "—"}
                           </div>
                         </td>
 
-                        {/* Actions */}
-                        <td className="px-1 py-4 sm:px-2">
-                          <div className="flex flex-wrap items-center justify-center gap-0.5">
+                        <td className={`${RH_TD} whitespace-nowrap`}>
+                          <StatusBadge status={item.status} />
+                        </td>
+
+                        <td className={RH_TD}>
+                          <div className="flex items-center justify-end gap-1">
                             <ActionButton
                               label="Consulter"
                               icon={faEye}
+                              tone="blue"
                               onClick={() =>
                                 checkAccessAndExecute(() => {
                                   router.push(`/dashboard/APPOINTMENT/view/${item.id}`);
                                 })
                               }
-                              className="text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                             />
 
                             <ActionButton
                               label="Accepter"
                               icon={faCheck}
+                              tone="emerald"
                               disabled={kind === "accepted"}
                               onClick={() => handleUpdateStatus(item.id, "ACCEPTED")}
-                              className="text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40"
                             />
 
                             <ActionButton
                               label="Rejeter"
                               icon={faTimes}
+                              tone="amber"
                               disabled={kind === "rejected"}
                               onClick={() => handleUpdateStatus(item.id, "REJECTED")}
-                              className="text-amber-600 hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-950/40"
                             />
 
                             <ActionButton
                               label="Supprimer"
                               icon={faTrashAlt}
+                              tone="rose"
                               onClick={() => handleDeleteAppointment(item.id)}
-                              className="text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                             />
                           </div>
                         </td>
@@ -719,84 +731,42 @@ export default function AppointmentsList() {
                     );
                   })
                 ) : (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-16">
-                      <div className="flex flex-col items-center text-center">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-400 dark:bg-slate-800">
-                          <FontAwesomeIcon icon={faCalendarXmark} />
-                        </span>
-
-                        <p className="mt-4 font-semibold text-slate-900 dark:text-slate-100">
-                          Aucun rendez-vous trouvé
-                        </p>
-
-                        <p className="mt-1 max-w-xs text-sm text-slate-500 dark:text-slate-400">
-                          {filtersActive
-                            ? "Aucun résultat ne correspond à vos critères de recherche."
-                            : "Les nouvelles demandes apparaîtront ici."}
-                        </p>
-
-                        {filtersActive && (
-                          <button
-                            onClick={resetFilters}
-                            className="mt-4 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-slate-800"
-                          >
-                            Réinitialiser les filtres
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                  <RHEmptyState
+                    icon={faCalendarXmark}
+                    title="Aucun rendez-vous trouvé"
+                    description={
+                      filtersActive
+                        ? "Aucun résultat ne correspond à vos critères de recherche."
+                        : "Les nouvelles demandes apparaîtront ici."
+                    }
+                    colSpan={7}
+                    action={
+                      filtersActive ? (
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className={RH_BTN_SECONDARY}
+                        >
+                          Réinitialiser les filtres
+                        </button>
+                      ) : undefined
+                    }
+                  />
                 )}
               </tbody>
             </table>
           </div>
 
-          {/* Pagination */}
-          <div className="flex min-w-0 flex-col items-center justify-between gap-4 border-t border-slate-200/80 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-900/50 sm:flex-row">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {filteredAppointments.length > 0 ? (
-                <>
-                  <span className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    {rangeStart}–{rangeEnd}
-                  </span>{" "}
-                  sur{" "}
-                  <span className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    {filteredAppointments.length}
-                  </span>{" "}
-                  rendez-vous
-                </>
-              ) : (
-                "0 rendez-vous"
-              )}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="mr-1 text-sm tabular-nums text-slate-500 dark:text-slate-400">
-                Page {page} / {maxPage}
-              </span>
-
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/60"
-              >
-                <FontAwesomeIcon icon={faChevronLeft} className="text-xs" />
-                Précédent
-              </button>
-
-              <button
-                onClick={() => setPage((p) => Math.min(maxPage, p + 1))}
-                disabled={page === maxPage}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/60"
-              >
-                Suivant
-                <FontAwesomeIcon icon={faChevronRight} className="text-xs" />
-              </button>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
+          <RHPagination
+            page={page}
+            maxPage={maxPage}
+            total={filteredAppointments.length}
+            from={rangeStart}
+            to={rangeEnd}
+            onPageChange={setPage}
+          />
+        </div>
+      </div>
+    </main>
   );
 }

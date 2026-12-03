@@ -7,18 +7,40 @@ import { useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faSearch,
-    faChevronLeft,
-    faChevronRight,
     faTrashAlt,
     faPen,
     faTags,
     faFileDownload,
+    faPlus,
+    faBuilding,
+    faLayerGroup,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 
 import { providers } from "@/index";
 import { useToast } from "@/components/toast";
 import { LeaveTypeListDto, LeaveTypeListsResponseDto } from "@/types/global";
+import {
+    RHHero,
+    RHAsideStat,
+    RHSectionTitle,
+    RHStatCard,
+    RH_CARD,
+    RH_PAGE,
+    RH_CONTAINER,
+    RH_SEARCH_BASE,
+    RH_TABLE,
+    RH_TABLE_HEAD,
+    RH_TH,
+    RH_TABLE_ROW,
+    RH_TD,
+    RH_SKELETON,
+    RHEmptyState,
+    RHPagination,
+    RHActionButton,
+    RH_BTN_PRIMARY,
+    RH_BTN_SECONDARY,
+} from "@/app/dashboard/RH/_ui";
 
 const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Enterprise_Admin"];
 
@@ -125,7 +147,7 @@ export default function LeaveTypeList() {
                 text: "Vous n'avez pas les droits nécessaires pour effectuer cette action.",
                 customClass: {
                     confirmButton:
-                        "bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-5 py-2.5 shadow-sm transition-colors",
+                        "rounded-xl bg-[#359ADE] px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-[#2387c8]",
                 },
             });
             return;
@@ -185,110 +207,155 @@ export default function LeaveTypeList() {
     };
 
     return (
-        // Hauteur fixée à l'écran : seul le tableau défile, jamais la page
-        <div className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden p-4 sm:p-6 lg:p-8 bg-slate-50/50 dark:bg-slate-950 transition-colors">
-            <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-6">
-                {/* Header */}
-                <div className="flex shrink-0 flex-col gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 flex items-center gap-3">
-                            <span className="p-2 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:bg-blue-400/10 dark:text-blue-400">
-                                <FontAwesomeIcon icon={faTags} className="text-lg" />
-                            </span>
-                            Types de Congé
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                            Gestion des catégories de congé disponibles pour vos employés.
-                        </p>
-                    </div>
-                </div>
+        <main className={RH_PAGE}>
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+            />
+            <div className={RH_CONTAINER}>
+                <RHHero
+                    label="Gestion des congés"
+                    title="Types de congé"
+                    description="Gestion des catégories de congé disponibles pour vos employés."
+                    icon={faTags}
+                    chips={[
+                        { label: "Ressources humaines", icon: faTags },
+                        { label: "Catégories", icon: faLayerGroup },
+                    ]}
+                    aside={
+                        <RHAsideStat
+                            label="Types"
+                            value={leaveTypes.length}
+                            caption="Enregistrés"
+                            icon={faTags}
+                            loading={loading}
+                        />
+                    }
+                />
 
-                {/* Toolbar */}
-                <div className="flex shrink-0 flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-                        <div className="relative flex-1 max-w-md">
-                            <input
-                                type="text"
-                                placeholder="Rechercher par titre, description ou entreprise..."
-                                value={search}
-                                onChange={(e) => handleSearchChange(e.target.value)}
-                                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-                            />
-                            <FontAwesomeIcon
-                                icon={faSearch}
-                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
-                            />
+                <section className="space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Vue d'ensemble"
+                        title="Statistiques des types de congé"
+                        subtitle="Suivi des catégories et des entreprises couvertes."
+                    />
+                    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <RHStatCard
+                            label="Total types"
+                            value={leaveTypes.length}
+                            icon={faTags}
+                            tone="blue"
+                            loading={loading}
+                            caption="Toutes catégories"
+                        />
+                        <RHStatCard
+                            label="Entreprises"
+                            value={new Set(leaveTypes.map((leaveType) => getEnterpriseName(leaveType))).size}
+                            icon={faBuilding}
+                            tone="orange"
+                            loading={loading}
+                        />
+                        <RHStatCard
+                            label="Résultats affichés"
+                            value={filteredLeaveTypes.length}
+                            icon={faLayerGroup}
+                            tone="emerald"
+                            loading={loading}
+                        />
+                    </div>
+                </section>
+
+                <section className="min-w-0 space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Répertoire"
+                        title="Liste des types de congé"
+                        subtitle="Consultez et gérez les catégories de congé enregistrées."
+                        aside={
+                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                {filteredLeaveTypes.length} résultat(s)
+                            </div>
+                        }
+                    />
+
+                    <div className={`${RH_CARD} min-w-0 p-3 sm:p-4`}>
+                        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="relative min-w-0 flex-1">
+                                <FontAwesomeIcon
+                                    icon={faSearch}
+                                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher par titre, description ou entreprise..."
+                                    value={search}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    className={RH_SEARCH_BASE}
+                                />
+                            </div>
+
+                            <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={exportToCSV}
+                                    disabled={filteredLeaveTypes.length === 0}
+                                    className={RH_BTN_SECONDARY}
+                                    title="Exporter au format CSV"
+                                >
+                                    <FontAwesomeIcon icon={faFileDownload} />
+                                    <span>Exporter CSV</span>
+                                </button>
+
+                                <Link href="/dashboard/RH/leave-type/new" className={RH_BTN_PRIMARY}>
+                                    <FontAwesomeIcon icon={faPlus} />
+                                    <span>Ajouter un type</span>
+                                </Link>
+                            </div>
                         </div>
                     </div>
+                </section>
 
-                    <div className="flex items-center gap-2.5 justify-end">
-                        <button
-                            onClick={exportToCSV}
-                            disabled={filteredLeaveTypes.length === 0}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-50 transition-all"
-                            title="Exporter au format CSV"
-                        >
-                            <FontAwesomeIcon icon={faFileDownload} className="text-slate-400" />
-                            <span className="hidden sm:inline">Exporter</span>
-                        </button>
-
-                        <Link
-                            href="/dashboard/RH/leave-type/new"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-all dark:bg-blue-600 dark:hover:bg-blue-500"
-                        >
-                            <span className="text-sm">+</span>
-                            <span>Ajouter un type de congé</span>
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Tableau : occupe l'espace restant et défile en interne */}
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="min-h-0 flex-1 overflow-auto">
-                        <table className="w-full min-w-[700px] text-left text-sm text-slate-600 dark:text-slate-300">
-                            <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-800">
+                <div className={`${RH_CARD} min-w-0 overflow-hidden`}>
+                    <div className="w-full min-w-0 max-w-full overflow-x-auto">
+                        <table className={RH_TABLE}>
+                            <thead className={RH_TABLE_HEAD}>
                                 <tr>
-                                    <th scope="col" className="px-6 py-4">Titre</th>
-                                    <th scope="col" className="px-6 py-4">Description</th>
-                                    <th scope="col" className="px-6 py-4">Entreprise</th>
-                                    <th scope="col" className="px-6 py-4">Actions</th>
+                                    <th className={`${RH_TH} px-5`}>Titre</th>
+                                    <th className={`${RH_TH} px-5`}>Description</th>
+                                    <th className={`${RH_TH} px-5`}>Entreprise</th>
+                                    <th className={`${RH_TH} px-5 text-right`}>Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                            <tbody>
                                 {loading ? (
                                     Array.from({ length: limit }).map((_, index) => (
                                         <tr key={index} className="animate-pulse">
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-28 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-64 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-64 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-28 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className={RH_TD}>
                                                 <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                                                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
                                                 </div>
                                             </td>
                                         </tr>
                                     ))
                                 ) : currentData.length > 0 ? (
                                     currentData.map((leaveType) => (
-                                        <tr
-                                            key={leaveType.id}
-                                            className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
-                                        >
-                                            {/* Titre */}
-                                            <td className="px-6 py-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                                        <tr key={leaveType.id} className={RH_TABLE_ROW}>
+                                            <td className={`${RH_TD} whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100`}>
                                                 {leaveType.title}
                                             </td>
 
-                                            {/* Description (tronquée, texte complet au survol) */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
+                                            <td className={`${RH_TD} text-slate-600 dark:text-slate-400`}>
                                                 <div
                                                     className="max-w-[360px] truncate"
                                                     title={leaveType.description || undefined}
@@ -297,79 +364,55 @@ export default function LeaveTypeList() {
                                                 </div>
                                             </td>
 
-                                            {/* Entreprise */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 {getEnterpriseName(leaveType)}
                                             </td>
 
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-1">
-                                                    <button
+                                            <td className={RH_TD}>
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <RHActionButton
+                                                        icon={faPen}
                                                         title="Modifier"
+                                                        tone="orange"
                                                         onClick={() =>
                                                             checkAccessAndExecute(() => {
                                                                 router.push(`/dashboard/RH/leave-type/edit/${leaveType.id}`);
                                                             })
                                                         }
-                                                        className="p-2 rounded-lg text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-all"
-                                                    >
-                                                        <FontAwesomeIcon icon={faPen} className="w-4 h-4" />
-                                                    </button>
+                                                    />
 
-                                                    <button
+                                                    <RHActionButton
+                                                        icon={faTrashAlt}
                                                         title="Supprimer"
+                                                        tone="rose"
                                                         onClick={() => handleDeleteLeaveType(leaveType.id)}
-                                                        className="p-2 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all"
-                                                    >
-                                                        <FontAwesomeIcon icon={faTrashAlt} className="w-4 h-4" />
-                                                    </button>
+                                                    />
                                                 </div>
                                             </td>
                                         </tr>
                                     ))
                                 ) : (
-                                    <tr>
-                                        <td colSpan={4} className="py-12 text-center text-slate-500">
-                                            Aucun type de congé trouvé.
-                                        </td>
-                                    </tr>
+                                    <RHEmptyState
+                                        icon={faTags}
+                                        title="Aucun type de congé trouvé"
+                                        description="Aucun résultat ne correspond à votre recherche."
+                                        colSpan={4}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    {/* Pagination (toujours visible sous le tableau) */}
-                    <div className="flex shrink-0 flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            Page{" "}
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{page}</span>{" "}
-                            sur{" "}
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{maxPage}</span>
-                        </p>
-
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                disabled={page === 1}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                            >
-                                <FontAwesomeIcon icon={faChevronLeft} className="text-sm" />
-                                <span>Précédent</span>
-                            </button>
-
-                            <button
-                                onClick={() => setPage((p) => Math.min(maxPage, p + 1))}
-                                disabled={page === maxPage}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                            >
-                                <span>Suivant</span>
-                                <FontAwesomeIcon icon={faChevronRight} className="text-sm" />
-                            </button>
-                        </div>
-                    </div>
+                    <RHPagination
+                        page={page}
+                        maxPage={maxPage}
+                        total={filteredLeaveTypes.length}
+                        from={filteredLeaveTypes.length === 0 ? 0 : (page - 1) * limit + 1}
+                        to={Math.min(page * limit, filteredLeaveTypes.length)}
+                        onPageChange={setPage}
+                    />
                 </div>
-            </main>
-        </div>
+            </div>
+        </main>
     );
 }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -14,17 +13,33 @@ import {
     Check,
     Clock,
     Ban,
-    Inbox,
-    Paperclip,
-    CircleCheck,
     CircleAlert,
     CalendarDays,
     UserRound,
     RefreshCw,
 } from "lucide-react";
+import {
+    faBell as faBellSolid,
+    faInbox,
+    faEnvelope,
+    faEnvelopeOpen,
+} from "@fortawesome/free-solid-svg-icons";
 import { providers } from "@/index";
 import { NotificationDto } from "@/types/global";
 import DecisionDialog, { DecisionAction } from "./DecisionDialog";
+import {
+    RHHero,
+    RHAsideStat,
+    RHSectionTitle,
+    RHStatCard,
+    RHPill,
+    RH_PAGE,
+    RH_CONTAINER,
+    RH_CARD,
+    RH_SEARCH_BASE,
+    RH_SKELETON,
+    RH_BTN_SECONDARY,
+} from "@/app/dashboard/COM/_ui";
 
 const API_URL = providers.APIUrl;
 
@@ -112,27 +127,27 @@ function ConfirmationBadge({
         PENDING: {
             label: "En attente",
             icon: Clock,
-            style: "bg-[#FFAB02]/10 text-[#B77900] border-[#FFAB02]/30 dark:text-[#FFBF3F]",
+            tone: "amber" as const,
         },
         ACCEPTED: {
             label: "Demande acceptée",
             icon: Check,
-            style: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400",
+            tone: "emerald" as const,
         },
         DENIED: {
             label: "Demande refusée",
             icon: Ban,
-            style: "bg-red-500/10 text-red-700 border-red-500/20 dark:text-red-400",
+            tone: "rose" as const,
         },
     }[value];
 
     const Icon = config.icon;
 
     return (
-        <span className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${config.style}`}>
+        <RHPill tone={config.tone} dot>
             <Icon className="h-3.5 w-3.5" />
             {config.label}
-        </span>
+        </RHPill>
     );
 }
 
@@ -213,36 +228,25 @@ function NotificationItem({
             className={`group relative overflow-hidden rounded-2xl border transition-all duration-200 ${
                 unread
                     ? "border-[#359ADE]/30 bg-[#359ADE]/[0.035] dark:border-[#359ADE]/30 dark:bg-[#359ADE]/[0.055]"
-                    : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#172235] dark:hover:border-slate-700"
-            } ${
-                removing
-                    ? "translate-x-3 scale-[0.98] opacity-0"
-                    : "translate-x-0 opacity-100"
-            }`}
+                    : "border-slate-200 bg-white hover:border-[#359ADE]/30 dark:border-white/[0.07] dark:bg-[#101d32] dark:hover:border-[#359ADE]/30"
+            } ${removing ? "translate-x-3 scale-[0.98] opacity-0" : "translate-x-0 opacity-100"}`}
         >
-            {unread && (
-                <span className="absolute inset-y-0 left-0 w-[3px] bg-[#359ADE]" />
-            )}
+            {unread && <span className="absolute inset-y-0 left-0 w-[3px] bg-[#359ADE]" />}
 
             <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-3 sm:gap-4">
-
-                    {/* Avatar */}
                     <div
                         aria-hidden="true"
                         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
                             unread
-                                ? "bg-[#359ADE] text-white"
-                                : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"
+                                ? "bg-[#359ADE] text-white shadow-md shadow-[#359ADE]/20"
+                                : "bg-slate-100 text-slate-500 dark:bg-white/[0.05] dark:text-slate-300"
                         }`}
                     >
                         {ini || <Bell className="h-4 w-4" />}
                     </div>
 
-                    {/* Contenu */}
                     <div className="min-w-0 flex-1">
-
-                        {/* Titre et date */}
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
@@ -250,11 +254,13 @@ function NotificationItem({
                                         <span className="h-2 w-2 shrink-0 rounded-full bg-[#359ADE]" />
                                     )}
 
-                                    <h3 className={`min-w-0 break-words text-sm sm:text-base ${
-                                        unread
-                                            ? "font-bold text-[#374151] dark:text-white"
-                                            : "font-semibold text-slate-700 dark:text-slate-200"
-                                    }`}>
+                                    <h3
+                                        className={`min-w-0 break-words text-sm sm:text-base ${
+                                            unread
+                                                ? "font-bold text-slate-900 dark:text-white"
+                                                : "font-semibold text-slate-700 dark:text-slate-200"
+                                        }`}
+                                    >
                                         {n.title || "Notification sans titre"}
                                     </h3>
                                 </div>
@@ -281,7 +287,7 @@ function NotificationItem({
                                     <time
                                         dateTime={createdAt.toISOString()}
                                         title={createdAt.toLocaleString("fr-FR")}
-                                        className="inline-flex items-center gap-1.5 text-xs text-slate-400 whitespace-nowrap"
+                                        className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-400"
                                     >
                                         <Clock className="h-3.5 w-3.5" />
                                         {relativeTime(n.createdAt)}
@@ -295,14 +301,13 @@ function NotificationItem({
                                     }}
                                     aria-label={`Supprimer la notification ${n.title ?? ""}`}
                                     title="Supprimer"
-                                    className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                                    className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </button>
                             </div>
                         </div>
 
-                        {/* Description */}
                         <p
                             ref={textRef}
                             className={`mt-3 whitespace-pre-line break-words text-sm leading-6 text-slate-600 dark:text-slate-400 ${
@@ -319,14 +324,15 @@ function NotificationItem({
                                     e.stopPropagation();
                                     setExpanded((value) => !value);
                                 }}
-                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#359ADE] hover:text-[#2586C4]"
+                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#359ADE] hover:text-[#2387c8] dark:text-[#8ccfff]"
                             >
                                 {expanded ? "Voir moins" : "Lire la suite"}
-                                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
+                                <ChevronDown
+                                    className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
+                                />
                             </button>
                         )}
 
-                        {/* Pièce jointe */}
                         {n.file && (
                             <div className="mt-4">
                                 <a
@@ -337,9 +343,9 @@ function NotificationItem({
                                         e.stopPropagation();
                                         onOpen(n);
                                     }}
-                                    className="inline-flex max-w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 transition hover:border-[#FFAB02]/50 hover:bg-[#FFAB02]/5 dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-[#FFAB02]/40"
+                                    className="inline-flex max-w-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 transition hover:border-[#FFAB02]/50 hover:bg-[#FFAB02]/5 dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-[#FFAB02]/40"
                                 >
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FFAB02]/15 text-[#B77900] dark:text-[#FFBF3F]">
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FFAB02]/15 text-[#d18c00] dark:text-[#FFAB02]">
                                         <FileText className="h-4 w-4" />
                                     </span>
 
@@ -357,10 +363,9 @@ function NotificationItem({
                             </div>
                         )}
 
-                        {/* Confirmation */}
                         {confirmation && (
                             <div
-                                className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900/50"
+                                className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/[0.07] dark:bg-white/[0.02] sm:p-4"
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -373,7 +378,7 @@ function NotificationItem({
                                                     e.stopPropagation();
                                                     onDecide(n, "ACCEPTED");
                                                 }}
-                                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                                             >
                                                 <Check className="h-4 w-4" />
                                                 Accepter
@@ -384,7 +389,7 @@ function NotificationItem({
                                                     e.stopPropagation();
                                                     onDecide(n, "DENIED");
                                                 }}
-                                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                             >
                                                 <X className="h-4 w-4" />
                                                 Refuser
@@ -394,7 +399,7 @@ function NotificationItem({
                                 </div>
 
                                 {confirmation !== "PENDING" && n.adminComment && (
-                                    <p className="mt-3 border-t border-slate-200 pt-3 text-sm leading-6 text-slate-600 dark:border-slate-700 dark:text-slate-400">
+                                    <p className="mt-3 border-t border-slate-200 pt-3 text-sm leading-6 text-slate-600 dark:border-white/[0.07] dark:text-slate-400">
                                         <strong className="text-slate-700 dark:text-slate-200">
                                             Commentaire :
                                         </strong>{" "}
@@ -415,12 +420,7 @@ function NotificationItem({
 ------------------------------------------------------- */
 
 export default function NotificationPage() {
-    const {
-        notifications,
-        loadingData,
-        setNotifications,
-        adminId,
-    } = useNotification();
+    const { notifications, loadingData, setNotifications, adminId } = useNotification();
 
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -459,8 +459,7 @@ export default function NotificationPage() {
                     .filter(Boolean)
                     .some((value) => String(value).toLowerCase().includes(q));
 
-            const matchesFilter =
-                filter === "all" || isUnread(n);
+            const matchesFilter = filter === "all" || isUnread(n);
 
             return matchesQuery && matchesFilter;
         });
@@ -526,10 +525,7 @@ export default function NotificationPage() {
     };
 
     /* Décision */
-    const openDecision = (
-        item: NotificationDto,
-        action: DecisionAction
-    ) => {
+    const openDecision = (item: NotificationDto, action: DecisionAction) => {
         setDecisionError(null);
         setDecision({ item, action });
     };
@@ -641,12 +637,7 @@ export default function NotificationPage() {
         setRemovingIds((ids) => ids.filter((id) => id !== item.id));
 
         try {
-            await providers.API.delete(
-                API_URL,
-                "notifications",
-                item.id,
-                {}
-            );
+            await providers.API.delete(API_URL, "notifications", item.id, {});
         } catch {
             setNotifications((prev: NotificationDto[]) => {
                 if (prev.some((n) => n.id === item.id)) return prev;
@@ -683,195 +674,193 @@ export default function NotificationPage() {
         }
     };
 
+    const resetFilters = () => {
+        setQuery("");
+        setFilter("all");
+    };
+
     return (
-        <div className="min-h-screen bg-[#F5F7FA] text-[#374151] dark:bg-[#101827] dark:text-slate-200">
+        <main className={RH_PAGE}>
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+            />
+            <div className={`${RH_CONTAINER} space-y-6`}>
+                <RHHero
+                    label="Communication interne"
+                    title="Notifications"
+                    description="Retrouvez toutes vos alertes et communications."
+                    icon={faBellSolid}
+                    chips={[
+                        { label: "Boîte de réception", icon: faInbox },
+                        { label: "Alertes", icon: faBellSolid, tone: "orange" },
+                    ]}
+                    aside={
+                        <RHAsideStat
+                            label="Notifications"
+                            value={total}
+                            caption="au total"
+                            icon={faBellSolid}
+                            loading={loadingData}
+                        />
+                    }
+                />
 
-            {/* En-tête */}
-            <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-[#172235]">
-                <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE]">
-                                <Bell className="h-6 w-6" />
-                            </div>
-
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-2xl font-extrabold tracking-tight text-[#374151] dark:text-white">
-                                        Notifications
-                                    </h1>
-
-                                    {!loadingData && (
-                                        <span className="rounded-lg bg-[#359ADE]/10 px-2.5 py-1 text-xs font-bold text-[#359ADE]">
-                                            {total}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                                    Retrouvez toutes vos alertes et communications.
-                                </p>
-                            </div>
+                {!loadingData && (
+                    <section className="space-y-4">
+                        <RHSectionTitle
+                            eyebrow="Vue d'ensemble"
+                            title="Activité des notifications"
+                            subtitle="Suivi des messages lus et non lus."
+                        />
+                        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
+                            <RHStatCard
+                                label="Total"
+                                value={total}
+                                icon={faInbox}
+                                tone="blue"
+                                loading={loadingData}
+                            />
+                            <RHStatCard
+                                label="Non lues"
+                                value={unreadCount}
+                                icon={faEnvelope}
+                                tone="orange"
+                                loading={loadingData}
+                            />
+                            <RHStatCard
+                                label="Lues"
+                                value={readCount}
+                                icon={faEnvelopeOpen}
+                                tone="emerald"
+                                loading={loadingData}
+                            />
                         </div>
-
-                        {!loadingData && total > 0 && (
-                            <div className="flex flex-wrap items-center gap-2">
-                                {confirmClear ? (
-                                    <>
-                                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                            Confirmer la suppression ?
-                                        </span>
-
-                                        <button
-                                            type="button"
-                                            disabled={clearing}
-                                            onClick={handleClearAll}
-                                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
-                                        >
-                                            {clearing ? (
-                                                <RefreshCw className="h-4 w-4 animate-spin" />
-                                            ) : (
-                                                <Trash2 className="h-4 w-4" />
-                                            )}
-                                            Oui, effacer
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => setConfirmClear(false)}
-                                            disabled={clearing}
-                                            className="h-10 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                                        >
-                                            Annuler
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => setConfirmClear(true)}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-red-900 dark:hover:bg-red-950/30 dark:hover:text-red-400"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                        Tout effacer
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Indicateurs */}
-                    {!loadingData && (
-                        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    <Inbox className="h-4 w-4 text-[#359ADE]" />
-                                    Total
-                                </div>
-                                <p className="mt-2 text-2xl font-extrabold text-[#374151] dark:text-white">
-                                    {total}
-                                </p>
-                            </div>
-
-                            <div className="rounded-xl border border-[#359ADE]/20 bg-[#359ADE]/[0.045] p-4 dark:border-[#359ADE]/20 dark:bg-[#359ADE]/[0.08]">
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    <CircleAlert className="h-4 w-4 text-[#359ADE]" />
-                                    Non lues
-                                </div>
-                                <p className="mt-2 text-2xl font-extrabold text-[#359ADE]">
-                                    {unreadCount}
-                                </p>
-                            </div>
-
-                            <div className="col-span-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.035] p-4 dark:bg-emerald-500/[0.06] sm:col-span-1">
-                                <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    <CircleCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                                    Lues
-                                </div>
-                                <p className="mt-2 text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
-                                    {readCount}
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Contenu */}
-            <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-
-                {/* Barre de recherche et filtres */}
-                {!loadingData && total > 0 && (
-                    <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-[#172235] sm:p-4">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                            <div className="relative flex-1">
-                                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                                <input
-                                    type="search"
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Rechercher par titre, message ou expéditeur..."
-                                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-10 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#359ADE] focus:ring-4 focus:ring-[#359ADE]/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                />
-
-                                {query && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuery("")}
-                                        aria-label="Effacer la recherche"
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-                                <button
-                                    type="button"
-                                    onClick={() => setFilter("all")}
-                                    className={`flex-1 rounded-lg px-4 py-2.5 text-xs font-semibold transition lg:flex-none ${
-                                        filter === "all"
-                                            ? "bg-white text-[#359ADE] shadow-sm dark:bg-slate-700 dark:text-white"
-                                            : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
-                                    }`}
-                                >
-                                    Toutes
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setFilter("unread")}
-                                    className={`flex-1 rounded-lg px-4 py-2.5 text-xs font-semibold transition lg:flex-none ${
-                                        filter === "unread"
-                                            ? "bg-white text-[#359ADE] shadow-sm dark:bg-slate-700 dark:text-white"
-                                            : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
-                                    }`}
-                                >
-                                    Non lues
-                                    {unreadCount > 0 && (
-                                        <span className="ml-2 rounded-md bg-[#359ADE]/10 px-1.5 py-0.5 text-[#359ADE]">
-                                            {unreadCount}
-                                        </span>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        {query && (
-                            <p className="mt-3 text-xs text-slate-400">
-                                {filtered.length} résultat{filtered.length > 1 ? "s" : ""} trouvé{filtered.length > 1 ? "s" : ""}
-                            </p>
-                        )}
-                    </div>
+                    </section>
                 )}
 
-                {/* Erreur */}
+                <section className="min-w-0 space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Boîte de réception"
+                        title="Toutes les notifications"
+                        subtitle="Recherchez et gérez vos alertes et communications."
+                        aside={
+                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                {filtered.length} résultat(s)
+                            </div>
+                        }
+                    />
+
+                    {!loadingData && total > 0 && (
+                        <div className={`${RH_CARD} p-3 sm:p-4`}>
+                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                                <div className="relative min-w-0 flex-1">
+                                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+                                    <input
+                                        type="search"
+                                        value={query}
+                                        onChange={(e) => setQuery(e.target.value)}
+                                        placeholder="Rechercher par titre, message ou expéditeur..."
+                                        className={RH_SEARCH_BASE}
+                                    />
+
+                                    {query && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setQuery("")}
+                                            aria-label="Effacer la recherche"
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.05]">
+                                        <button
+                                            type="button"
+                                            onClick={() => setFilter("all")}
+                                            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+                                                filter === "all"
+                                                    ? "bg-white text-[#359ADE] shadow-sm dark:bg-[#101d32] dark:text-[#8ccfff]"
+                                                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                            }`}
+                                        >
+                                            Toutes
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setFilter("unread")}
+                                            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                                                filter === "unread"
+                                                    ? "bg-white text-[#359ADE] shadow-sm dark:bg-[#101d32] dark:text-[#8ccfff]"
+                                                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
+                                            }`}
+                                        >
+                                            Non lues
+                                            {unreadCount > 0 && (
+                                                <span className="rounded-md bg-[#359ADE]/10 px-1.5 py-0.5 text-[10px] text-[#359ADE] dark:text-[#8ccfff]">
+                                                    {unreadCount}
+                                                </span>
+                                            )}
+                                        </button>
+                                    </div>
+
+                                    {confirmClear ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                disabled={clearing}
+                                                onClick={handleClearAll}
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+                                            >
+                                                {clearing ? (
+                                                    <RefreshCw className="h-4 w-4 animate-spin" />
+                                                ) : (
+                                                    <Trash2 className="h-4 w-4" />
+                                                )}
+                                                Oui, effacer
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setConfirmClear(false)}
+                                                disabled={clearing}
+                                                className={RH_BTN_SECONDARY}
+                                            >
+                                                Annuler
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setConfirmClear(true)}
+                                            className={RH_BTN_SECONDARY}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                            Tout effacer
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {query && (
+                                <p className="mt-3 text-xs text-slate-400">
+                                    {filtered.length} résultat{filtered.length > 1 ? "s" : ""} trouvé{filtered.length > 1 ? "s" : ""}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </section>
+
                 {error && (
                     <div
                         role="alert"
-                        className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
                     >
                         <div className="flex items-start gap-2">
                             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
@@ -882,37 +871,33 @@ export default function NotificationPage() {
                             type="button"
                             onClick={() => setError(null)}
                             aria-label="Fermer"
-                            className="shrink-0 rounded-lg p-1 hover:bg-red-100 dark:hover:bg-red-900/50"
+                            className="shrink-0 rounded-lg p-1 hover:bg-rose-100 dark:hover:bg-rose-500/20"
                         >
                             <X className="h-4 w-4" />
                         </button>
                     </div>
                 )}
 
-                {/* Chargement */}
                 {loadingData ? (
                     <div className="space-y-3" aria-busy="true">
                         {[1, 2, 3, 4].map((item) => (
-                            <div
-                                key={item}
-                                className="flex animate-pulse gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#172235]"
-                            >
-                                <div className="h-11 w-11 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                            <div key={item} className={`${RH_CARD} flex gap-4 p-5`}>
+                                <div className={`h-11 w-11 shrink-0 rounded-xl ${RH_SKELETON}`} />
                                 <div className="flex-1 space-y-3">
-                                    <div className="h-4 w-1/3 rounded bg-slate-200 dark:bg-slate-700" />
-                                    <div className="h-3 w-full rounded bg-slate-100 dark:bg-slate-800" />
-                                    <div className="h-3 w-2/3 rounded bg-slate-100 dark:bg-slate-800" />
+                                    <div className={`h-4 w-1/3 ${RH_SKELETON}`} />
+                                    <div className={`h-3 w-full ${RH_SKELETON}`} />
+                                    <div className={`h-3 w-2/3 ${RH_SKELETON}`} />
                                 </div>
                             </div>
                         ))}
                     </div>
                 ) : total === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white px-6 py-20 text-center shadow-sm dark:border-slate-800 dark:bg-[#172235]">
-                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE]">
+                    <div className={`${RH_CARD} px-6 py-20 text-center`}>
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
                             <Bell className="h-7 w-7" />
                         </div>
 
-                        <h2 className="mt-5 text-lg font-bold text-[#374151] dark:text-white">
+                        <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
                             Aucune notification
                         </h2>
 
@@ -921,8 +906,8 @@ export default function NotificationPage() {
                         </p>
                     </div>
                 ) : groups.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm dark:border-slate-800 dark:bg-[#172235]">
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                    <div className={`${RH_CARD} px-6 py-16 text-center`}>
+                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-white/[0.05]">
                             <Search className="h-6 w-6" />
                         </div>
 
@@ -936,11 +921,8 @@ export default function NotificationPage() {
 
                         <button
                             type="button"
-                            onClick={() => {
-                                setQuery("");
-                                setFilter("all");
-                            }}
-                            className="mt-4 text-sm font-semibold text-[#359ADE] hover:underline"
+                            onClick={resetFilters}
+                            className={`${RH_BTN_SECONDARY} mt-4`}
                         >
                             Réinitialiser les filtres
                         </button>
@@ -950,7 +932,7 @@ export default function NotificationPage() {
                         {groups.map((group) => (
                             <section key={group.label}>
                                 <div className="mb-4 flex items-center gap-3">
-                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFAB02]/15 text-[#B77900] dark:text-[#FFBF3F]">
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFAB02]/15 text-[#d18c00] dark:text-[#FFAB02]">
                                         <CalendarDays className="h-4 w-4" />
                                     </div>
 
@@ -958,11 +940,9 @@ export default function NotificationPage() {
                                         {group.label}
                                     </h2>
 
-                                    <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                                        {group.items.length}
-                                    </span>
+                                    <RHPill tone="slate">{group.items.length}</RHPill>
 
-                                    <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                                    <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
                                 </div>
 
                                 <ul className="space-y-3">
@@ -983,14 +963,13 @@ export default function NotificationPage() {
                 )}
 
                 {!loadingData && total > 0 && (
-                    <div className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+                    <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
                         <Bell className="h-3.5 w-3.5" />
                         {filtered.length} notification{filtered.length > 1 ? "s" : ""} affichée{filtered.length > 1 ? "s" : ""} sur {total}
                     </div>
                 )}
-            </main>
+            </div>
 
-            {/* Dialogue de décision */}
             <DecisionDialog
                 open={!!decision}
                 action={decision?.action ?? "ACCEPTED"}
@@ -1000,6 +979,6 @@ export default function NotificationPage() {
                 onConfirm={handleConfirmDecision}
                 onClose={closeDecision}
             />
-        </div>
+        </main>
     );
 }

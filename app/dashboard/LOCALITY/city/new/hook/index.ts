@@ -61,7 +61,6 @@ export default function useAddCity() {
             }
         })();
     }, []);
-console.log(getCountry)
     const dynamicArrayData = [
         {
             alias: "CountryId",

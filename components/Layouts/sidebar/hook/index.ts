@@ -40,6 +40,10 @@ import {
   faCalendarCheck,
   faFolderPlus,
   faFolderOpen,
+  faGlobe,
+  faMapLocationDot,
+  faLocationDot,
+  faList,
 } from "@fortawesome/free-solid-svg-icons";
 
 import { useSession } from "next-auth/react";
@@ -281,44 +285,44 @@ export function SidebarHook() {
       {
         title: "👥 Gestion RH",
         ItemLists: [
-          { title: "Ajouter un collaborateur", href: "/dashboard/RH/user/new", icon: faUserPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Liste des collaborateurs", href: "/dashboard/RH/users", icon: faUsers, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Présences", href: "/dashboard/RH/presences", icon: faUserCheck, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Nouveau planning", href: "/dashboard/RH/planning/new", icon: faCalendarPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Ajouter un collaborateur", href: "/dashboard/RH/user/new", icon: faUserPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des collaborateurs", href: "/dashboard/RH/users", icon: faUsers, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Présences", href: "/dashboard/RH/presences", icon: faUserCheck, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Nouveau planning", href: "/dashboard/RH/planning/new", icon: faCalendarPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Plannings horaires", href: "/dashboard/RH/roster", icon: faCalendarDays, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE", "ENTERPRISE_ADMIN", "Reception_Admin"]) },
-          { title: "Ajouter un congé", href: "/dashboard/RH/leave/new", icon: faCalendarCheck, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Ajouter un congé", href: "/dashboard/RH/leave/new", icon: faCalendarCheck, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Liste des congés", href: "/dashboard/RH/leave/list", icon: faClipboardList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE", "ENTERPRISE_ADMIN", "Reception_Admin"]) },
-          { title: "ajouter un type de congé", href: "/dashboard/RH/leave-type/new", icon: faFolderPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "ajouter un type de congé", href: "/dashboard/RH/leave-type/new", icon: faFolderPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Liste des types de congés", href: "/dashboard/RH/leave-type/list", icon: faFolderOpen, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE", "ENTERPRISE_ADMIN", "Reception_Admin"]) },
         ],
       },
       {
         title: "⚙️ Administration",
         ItemLists: [
-          { title: "Rapports", href: "/dashboard/ADMIN/reporting", icon: faFileLines, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Nouveau contrat", href: "/dashboard/ADMIN/contract/new", icon: faFileContract, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "List des contrats", href: "/dashboard/ADMIN/contract/list", icon: faFileLines, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Nouveau Département", href: "/dashboard/ADMIN/department/new", icon: faBuilding, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "liste des Départements", href: "/dashboard/ADMIN/department/list", icon: faBuildingFlag, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Nouveau Poste", href: "/dashboard/ADMIN/post/new", icon: faBriefcase, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "List des Postes", href: "/dashboard/ADMIN/post/list", icon: faBriefcaseClock, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Rapports", href: "/dashboard/ADMIN/reporting", icon: faFileLines, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Nouveau contrat", href: "/dashboard/ADMIN/contract/new", icon: faFileContract, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "List des contrats", href: "/dashboard/ADMIN/contract/list", icon: faFileLines, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Nouveau Département", href: "/dashboard/ADMIN/department/new", icon: faBuilding, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "liste des Départements", href: "/dashboard/ADMIN/department/list", icon: faBuildingFlag, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Nouveau Poste", href: "/dashboard/ADMIN/post/new", icon: faBriefcase, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "List des Postes", href: "/dashboard/ADMIN/post/list", icon: faBriefcaseClock, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
       {
         title: "💰 Comptabilité",
         ItemLists: [
-          { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Liste des salaires", href: "/dashboard/ADMIN/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Bulletin de paie", href: "/dashboard/ADMIN/salary/details", icon: faReceipt, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Journal des dépenses", href: "/dashboard/COMPTA/expenses", icon: faCalculator, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des salaires", href: "/dashboard/ADMIN/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Bulletin de paie", href: "/dashboard/ADMIN/salary/details", icon: faReceipt, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Journal des dépenses", href: "/dashboard/COMPTA/expenses", icon: faCalculator, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
       {
         title: "📊 Fiscalité",
         ItemLists: [
-          { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Liste des salaires", href: "/dashboard/ADMIN/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Déclarations & Taxes", href: "/dashboard/FISCAL/declarations", icon: faChartPie, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des salaires", href: "/dashboard/ADMIN/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Déclarations & Taxes", href: "/dashboard/FISCAL/declarations", icon: faChartPie, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
       {
@@ -331,17 +335,30 @@ export function SidebarHook() {
       {
         title: "📦 Stocks & Logistique",
         ItemLists: [
-          { title: "Gestion des produits", href: "/dashboard/STOCK/products", icon: faBoxesStacked, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Entrepôts", href: "/dashboard/STOCK/warehouses", icon: faWarehouse, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Mouvements de stock", href: "/dashboard/STOCK/movements", icon: faTruck, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Gestion des produits", href: "/dashboard/STOCK/products", icon: faBoxesStacked, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Entrepôts", href: "/dashboard/STOCK/warehouses", icon: faWarehouse, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Mouvements de stock", href: "/dashboard/STOCK/movements", icon: faTruck, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+        ],
+      },
+      {
+        title: "📍 Localité",
+        ItemLists: [
+          { title: "Ajouter un pays", href: "/dashboard/LOCALITY/new", icon: faGlobe, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des pays", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter une ville", href: "/dashboard/LOCALITY/new", icon: faCity, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des villes", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter un arrondissement", href: "/dashboard/LOCALITY/new", icon: faMapLocationDot, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des arrondissements", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter un quartier", href: "/dashboard/LOCALITY/new", icon: faLocationDot, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+           { title: "Liste des quartiers", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
       {
         title: "🏢 Autres",
         ItemLists: [
           { title: "Ajouter une entreprise", href: "/dashboard/OTHERS/enterprise/new", icon: faCity, access: accessToPage(["SUPER_ADMIN_PLATFORM"]) },
-          { title: "Liste des entreprises", href: "/dashboard/OTHERS/enterprise/list", icon: faLandmark, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
-          { title: "Paramètres généraux", href: "/dashboard/OTHERS/settings", icon: faGears, access: accessToPage(["SUPER_ADMIN_PLATFORM", "Super_Admin_Enterprise"]) },
+          { title: "Liste des entreprises", href: "/dashboard/OTHERS/enterprise/list", icon: faLandmark, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Paramètres généraux", href: "/dashboard/OTHERS/settings", icon: faGears, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
     ];

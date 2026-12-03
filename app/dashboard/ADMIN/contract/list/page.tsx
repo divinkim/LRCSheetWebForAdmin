@@ -7,28 +7,48 @@ import { useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faSearch,
-    faChevronLeft,
-    faChevronRight,
     faChevronDown,
     faTrashAlt,
     faPen,
     faFileContract,
     faFileDownload,
     faSpinner,
+    faPlus,
+    faLayerGroup,
+    faBuilding,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 
 import { providers } from "@/index";
 import { useToast } from "@/components/toast";
 import { Contract, ContractsResponseDto } from "@/types/global";
+import {
+    RHHero,
+    RHAsideStat,
+    RHSectionTitle,
+    RHStatCard,
+    RHPill,
+    RHEmptyState,
+    RHPagination,
+    RHActionButton,
+    RH_PAGE,
+    RH_CONTAINER,
+    RH_CARD,
+    RH_SEARCH_BASE,
+    RH_TABLE,
+    RH_TABLE_HEAD,
+    RH_TH,
+    RH_TABLE_ROW,
+    RH_TD,
+    RH_SKELETON,
+    RH_BTN_PRIMARY,
+    RH_BTN_SECONDARY,
+} from "@/app/dashboard/ADMIN/_ui";
 
 const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Enterprise_Admin"];
 
 type ContractStatus = "ACTIVE" | "INACTIVE";
 
-/* -------------------------------------------------------------------------- */
-/*  Badge de statut (cliquable pour modifier)                                 */
-/* -------------------------------------------------------------------------- */
 function StatusBadge({
     status,
     onClick,
@@ -46,18 +66,13 @@ function StatusBadge({
             onClick={onClick}
             disabled={loading}
             title="Cliquer pour modifier le statut"
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border transition-all disabled:opacity-60 disabled:cursor-wait focus:outline-none focus-visible:ring-4 ${isActive
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 focus-visible:ring-emerald-500/20 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900 dark:hover:bg-emerald-950/70"
-                : "bg-red-50 text-red-700 border-red-200 hover:bg-red-100 focus-visible:ring-red-500/20 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900 dark:hover:bg-red-950/70"
-                }`}
+            className="inline-flex items-center rounded-full outline-none transition-all disabled:cursor-wait disabled:opacity-60 focus-visible:ring-4 focus-visible:ring-[#359ADE]/15"
         >
-            {loading ? (
-                <FontAwesomeIcon icon={faSpinner} spin className="h-3 w-3" />
-            ) : (
-                <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`} />
-            )}
-            {isActive ? "En cours" : "Expiré"}
-            <FontAwesomeIcon icon={faChevronDown} className="h-2.5 w-2.5 opacity-60" />
+            <RHPill tone={isActive ? "emerald" : "rose"} dot={!loading} className="gap-1.5">
+                {loading && <FontAwesomeIcon icon={faSpinner} spin className="h-3 w-3" />}
+                {isActive ? "En cours" : "Expiré"}
+                <FontAwesomeIcon icon={faChevronDown} className="h-2.5 w-2.5 opacity-60" />
+            </RHPill>
         </button>
     );
 }
@@ -279,131 +294,176 @@ export default function ContractList() {
     };
 
     return (
-        <div className="w-full min-h-screen p-4 sm:p-6 lg:p-8 bg-slate-50/50 dark:bg-slate-950 transition-colors">
-            <main className="max-w-7xl mx-auto space-y-6">
-                {/* Header */}
-                <div className="flex flex-col gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 flex items-center gap-3">
-                            <span className="p-2 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:bg-blue-400/10 dark:text-blue-400">
-                                <FontAwesomeIcon icon={faFileContract} className="text-lg" />
-                            </span>
-                            Gestion des Contrats
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                            Gestion centralisée et suivi des contrats.
-                        </p>
-                    </div>
-                </div>
+        <main className={RH_PAGE}>
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+            />
+            <div className={RH_CONTAINER}>
+                <RHHero
+                    label="Gestion des contrats"
+                    title="Contrats"
+                    description="Gestion centralisée et suivi des contrats."
+                    icon={faFileContract}
+                    chips={[
+                        { label: "Administration", icon: faFileContract },
+                        { label: "Contrats", icon: faLayerGroup },
+                    ]}
+                    aside={
+                        <RHAsideStat
+                            label="Contrats"
+                            value={contracts.length}
+                            caption="Enregistrés"
+                            icon={faFileContract}
+                            loading={loading}
+                        />
+                    }
+                />
 
-                {/* Toolbar */}
-                <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-                        <div className="relative flex-1 max-w-md">
-                            <input
-                                type="text"
-                                placeholder="Rechercher par type, description ou entreprise..."
-                                value={search}
-                                onChange={(e) => handleSearchChange(e.target.value)}
-                                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-                            />
-                            <FontAwesomeIcon
-                                icon={faSearch}
-                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
-                            />
+                <section className="space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Vue d'ensemble"
+                        title="Statistiques des contrats"
+                        subtitle="Suivi des contrats et des entreprises couvertes."
+                    />
+                    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <RHStatCard
+                            label="Total contrats"
+                            value={contracts.length}
+                            icon={faFileContract}
+                            tone="blue"
+                            loading={loading}
+                            caption="Tous statuts"
+                        />
+                        <RHStatCard
+                            label="Entreprises"
+                            value={new Set(contracts.map((contract) => contract.Enterprise?.name ?? "-")).size}
+                            icon={faBuilding}
+                            tone="orange"
+                            loading={loading}
+                        />
+                        <RHStatCard
+                            label="Contrats en cours"
+                            value={contracts.filter((contract) => contract.status?.toUpperCase() === "ACTIVE").length}
+                            icon={faLayerGroup}
+                            tone="emerald"
+                            loading={loading}
+                        />
+                    </div>
+                </section>
+
+                <section className="min-w-0 space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Répertoire"
+                        title="Liste des contrats"
+                        subtitle="Consultez et gérez les contrats enregistrés."
+                        aside={
+                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                {filteredContracts.length} résultat(s)
+                            </div>
+                        }
+                    />
+
+                    <div className={`${RH_CARD} min-w-0 p-3 sm:p-4`}>
+                        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="relative min-w-0 flex-1">
+                                <FontAwesomeIcon
+                                    icon={faSearch}
+                                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher par type, description ou entreprise..."
+                                    value={search}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    className={RH_SEARCH_BASE}
+                                />
+                            </div>
+
+                            <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={exportToCSV}
+                                    disabled={filteredContracts.length === 0}
+                                    className={RH_BTN_SECONDARY}
+                                    title="Exporter au format CSV"
+                                >
+                                    <FontAwesomeIcon icon={faFileDownload} />
+                                    <span>Exporter CSV</span>
+                                </button>
+
+                                <Link href="/dashboard/ADMIN/contract/new" className={RH_BTN_PRIMARY}>
+                                    <FontAwesomeIcon icon={faPlus} />
+                                    <span>Ajouter un contrat</span>
+                                </Link>
+                            </div>
                         </div>
                     </div>
+                </section>
 
-                    <div className="flex items-center gap-2.5 justify-end">
-                        <button
-                            onClick={exportToCSV}
-                            disabled={filteredContracts.length === 0}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-50 transition-all"
-                            title="Exporter au format CSV"
-                        >
-                            <FontAwesomeIcon icon={faFileDownload} className="text-slate-400" />
-                            <span className="hidden sm:inline">Exporter</span>
-                        </button>
-
-                        <Link
-                            href="/dashboard/ADMIN/contract/new"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-all dark:bg-blue-600 dark:hover:bg-blue-500"
-                        >
-                            <span className="text-sm">+</span>
-                            <span>Ajouter un contrat</span>
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Tableau */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-                            <thead className="bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-800">
+                <div className={`${RH_CARD} min-w-0 overflow-hidden`}>
+                    <div className="w-full min-w-0 max-w-full overflow-x-auto">
+                        <table className={RH_TABLE}>
+                            <thead className={RH_TABLE_HEAD}>
                                 <tr>
-                                    <th scope="col" className="px-6 py-4">Type de contrat</th>
-                                    <th scope="col" className="px-6 py-4">Description</th>
-                                    <th scope="col" className="px-6 py-4">Entreprise</th>
-                                    <th scope="col" className="px-6 py-4">Date de début</th>
-                                    <th scope="col" className="px-6 py-4">Date de fin</th>
-                                    <th scope="col" className="px-6 py-4">Statut</th>
-                                    <th scope="col" className="px-6 py-4">Actions</th>
+                                    <th className={`${RH_TH} px-5`}>Type de contrat</th>
+                                    <th className={`${RH_TH} px-5`}>Description</th>
+                                    <th className={`${RH_TH} px-5`}>Entreprise</th>
+                                    <th className={`${RH_TH} px-5`}>Date de début</th>
+                                    <th className={`${RH_TH} px-5`}>Date de fin</th>
+                                    <th className={`${RH_TH} px-5`}>Statut</th>
+                                    <th className={`${RH_TH} px-5 text-right`}>Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                            <tbody>
                                 {loading ? (
                                     Array.from({ length: limit }).map((_, index) => (
                                         <tr key={index} className="animate-pulse">
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-32 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-48 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-48 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className={RH_TD}>
                                                 <div className="flex items-center gap-3">
-                                                    <div className="h-8 w-8 bg-slate-200 dark:bg-slate-800 rounded-lg" />
-                                                    <div className="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
+                                                    <div className={`h-4 w-24 ${RH_SKELETON}`} />
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-20 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-20 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-6 w-24 bg-slate-200 dark:bg-slate-800 rounded-full" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-6 w-24 rounded-full ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className={RH_TD}>
                                                 <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                                                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
                                                 </div>
                                             </td>
                                         </tr>
                                     ))
                                 ) : currentData.length > 0 ? (
                                     currentData.map((contract) => (
-                                        <tr
-                                            key={contract.id}
-                                            className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
-                                        >
-                                            {/* Type de contrat */}
-                                            <td className="px-6 py-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                                        <tr key={contract.id} className={RH_TABLE_ROW}>
+                                            <td className={`${RH_TD} whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100`}>
                                                 {contract.ContractType?.title ?? ""}
                                             </td>
 
-                                            {/* Description */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
+                                            <td className={`${RH_TD} text-slate-600 dark:text-slate-400`}>
                                                 {contract.ContractType?.description
                                                     ? `${contract.ContractType.description.slice(0, 30)}...`
                                                     : "-"}
                                             </td>
 
-                                            {/* Entreprise (logo + nom, ou nom seul) */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 <div className="flex items-center gap-3">
                                                     {contract.Enterprise?.logo && (
                                                         <img
@@ -411,29 +471,26 @@ export default function ContractList() {
                                                             alt={`Logo ${contract.Enterprise?.name ?? ""}`}
                                                             width={32}
                                                             height={32}
-                                                            className="h-8 w-8 rounded-lg object-contain border border-slate-200 dark:border-slate-700 bg-white p-0.5"
+                                                            className="h-8 w-8 rounded-lg border border-slate-200 bg-white object-contain p-0.5 dark:border-white/10"
                                                         />
                                                     )}
                                                     <span>{contract.Enterprise?.name ?? "-"}</span>
                                                 </div>
                                             </td>
 
-                                            {/* Date de début */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 {contract.startDate
                                                     ? new Date(contract.startDate).toLocaleDateString("fr-FR")
                                                     : "-"}
                                             </td>
 
-                                            {/* Date de fin */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 {contract.endDate
                                                     ? new Date(contract.endDate).toLocaleDateString("fr-FR")
                                                     : "-"}
                                             </td>
 
-                                            {/* Statut (modifiable) */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap`}>
                                                 <StatusBadge
                                                     status={contract.status}
                                                     loading={updatingStatusId === contract.id}
@@ -441,74 +498,51 @@ export default function ContractList() {
                                                 />
                                             </td>
 
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-1">
-                                                    <button
+                                            <td className={RH_TD}>
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <RHActionButton
+                                                        icon={faPen}
                                                         title="Modifier"
+                                                        tone="orange"
                                                         onClick={() =>
                                                             checkAccessAndExecute(() => {
                                                                 router.push(`/dashboard/ADMIN/contract/edit/${contract.id}`);
                                                             })
                                                         }
-                                                        className="p-2 rounded-lg text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-all"
-                                                    >
-                                                        <FontAwesomeIcon icon={faPen} className="w-4 h-4" />
-                                                    </button>
+                                                    />
 
-                                                    <button
+                                                    <RHActionButton
+                                                        icon={faTrashAlt}
                                                         title="Supprimer"
+                                                        tone="rose"
                                                         onClick={() => handleDeleteContract(contract.id)}
-                                                        className="p-2 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all"
-                                                    >
-                                                        <FontAwesomeIcon icon={faTrashAlt} className="w-4 h-4" />
-                                                    </button>
+                                                    />
                                                 </div>
                                             </td>
                                         </tr>
                                     ))
                                 ) : (
-                                    <tr>
-                                        <td colSpan={7} className="py-12 text-center text-slate-500">
-                                            Aucun contrat trouvé.
-                                        </td>
-                                    </tr>
+                                    <RHEmptyState
+                                        icon={faFileContract}
+                                        title="Aucun contrat trouvé."
+                                        description="Aucun résultat ne correspond à votre recherche."
+                                        colSpan={7}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    {/* Pagination */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            Page{" "}
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{page}</span>{" "}
-                            sur{" "}
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{maxPage}</span>
-                        </p>
-
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                disabled={page === 1}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                            >
-                                <FontAwesomeIcon icon={faChevronLeft} className="text-sm" />
-                                <span>Précédent</span>
-                            </button>
-
-                            <button
-                                onClick={() => setPage((p) => Math.min(maxPage, p + 1))}
-                                disabled={page === maxPage}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                            >
-                                <span>Suivant</span>
-                                <FontAwesomeIcon icon={faChevronRight} className="text-sm" />
-                            </button>
-                        </div>
-                    </div>
+                    <RHPagination
+                        page={page}
+                        maxPage={maxPage}
+                        total={filteredContracts.length}
+                        from={filteredContracts.length === 0 ? 0 : (page - 1) * limit + 1}
+                        to={Math.min(page * limit, filteredContracts.length)}
+                        onPageChange={setPage}
+                    />
                 </div>
-            </main>
-        </div>
+            </div>
+        </main>
     );
 }

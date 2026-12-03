@@ -7,20 +7,43 @@ import { useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faSearch,
-    faChevronLeft,
-    faChevronRight,
     faChevronDown,
     faTrashAlt,
     faPen,
     faCalendarDays,
     faFileDownload,
     faSpinner,
+    faPlus,
+    faClipboardList,
+    faCircleCheck,
+    faHourglassHalf,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 
 import { providers } from "@/index";
 import { useToast } from "@/components/toast";
 import { LeaveListDto, LeaveListsResponseDto } from "@/types/global";
+import {
+    RHHero,
+    RHAsideStat,
+    RHSectionTitle,
+    RHStatCard,
+    RH_CARD,
+    RH_PAGE,
+    RH_CONTAINER,
+    RH_SEARCH_BASE,
+    RH_TABLE,
+    RH_TABLE_HEAD,
+    RH_TH,
+    RH_TABLE_ROW,
+    RH_TD,
+    RH_SKELETON,
+    RHEmptyState,
+    RHPagination,
+    RHActionButton,
+    RH_BTN_PRIMARY,
+    RH_BTN_SECONDARY,
+} from "@/app/dashboard/RH/_ui";
 
 const REQUIRED_ADMIN_ROLES = ["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE", "ENTERPRISE_AMIN"];
 
@@ -42,9 +65,9 @@ const STATUS_CONFIG: Record<LeaveStatus, { label: string; dot: string; classes: 
     },
     REJECTED: {
         label: "Refusé",
-        dot: "bg-red-500",
+        dot: "bg-rose-500",
         classes:
-            "bg-red-50 text-red-700 border-red-200 hover:bg-red-100 focus-visible:ring-red-500/20 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900 dark:hover:bg-red-950/70",
+            "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 focus-visible:ring-rose-500/20 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/70",
     },
 };
 
@@ -191,7 +214,7 @@ export default function LeaveList() {
                 text: "Vous n'avez pas les droits nécessaires pour effectuer cette action.",
                 customClass: {
                     confirmButton:
-                        "bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-5 py-2.5 shadow-sm transition-colors",
+                        "rounded-xl bg-[#359ADE] px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-[#2387c8]",
                 },
             });
             return;
@@ -275,7 +298,7 @@ export default function LeaveList() {
                 showCancelButton: true,
                 cancelButtonText: "Annuler",
                 confirmButtonText: "Enregistrer",
-                confirmButtonColor: "#2563eb",
+                confirmButtonColor: "#359ADE",
                 cancelButtonColor: "#64748b",
                 customClass: {
                     popup: "dark:bg-slate-800 dark:text-white rounded-xl border dark:border-slate-700",
@@ -390,127 +413,171 @@ export default function LeaveList() {
     };
 
     return (
-        // Hauteur fixée à l'écran : seul le tableau défile, jamais la page
-        <div className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden p-4 sm:p-6 lg:p-8 bg-slate-50/50 dark:bg-slate-950 transition-colors">
-            <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-6">
-                {/* Header */}
-                <div className="flex shrink-0 flex-col gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 flex items-center gap-3">
-                            <span className="p-2 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:bg-blue-400/10 dark:text-blue-400">
-                                <FontAwesomeIcon icon={faCalendarDays} className="text-lg" />
-                            </span>
-                            Gestion des Congés
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                            Suivi et validation des demandes de congé.
-                        </p>
-                    </div>
-                </div>
+        <main className={RH_PAGE}>
+            <div
+                aria-hidden
+                className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+            />
+            <div className={RH_CONTAINER}>
+                <RHHero
+                    label="Gestion des congés"
+                    title="Demandes de congé"
+                    description="Suivi et validation des demandes de congé de vos collaborateurs."
+                    icon={faCalendarDays}
+                    chips={[
+                        { label: "Ressources humaines", icon: faCalendarDays },
+                        { label: "Validation", icon: faCircleCheck },
+                    ]}
+                    aside={
+                        <RHAsideStat
+                            label="Demandes"
+                            value={leaves.length}
+                            caption="Enregistrées"
+                            icon={faCalendarDays}
+                            loading={loading}
+                        />
+                    }
+                />
 
-                {/* Toolbar */}
-                <div className="flex shrink-0 flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-                        <div className="relative flex-1 max-w-md">
-                            <input
-                                type="text"
-                                placeholder="Rechercher par motif, statut ou employé..."
-                                value={search}
-                                onChange={(e) => handleSearchChange(e.target.value)}
-                                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-                            />
-                            <FontAwesomeIcon
-                                icon={faSearch}
-                                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
-                            />
+                <section className="space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Vue d'ensemble"
+                        title="Statistiques des congés"
+                        subtitle="Répartition des demandes enregistrées par statut."
+                    />
+                    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <RHStatCard
+                            label="Total demandes"
+                            value={leaves.length}
+                            icon={faClipboardList}
+                            tone="blue"
+                            loading={loading}
+                            caption="Toutes périodes"
+                        />
+                        <RHStatCard
+                            label="En attente"
+                            value={leaves.filter((leave) => normalizeStatus(leave.status) === "PENDING").length}
+                            icon={faHourglassHalf}
+                            tone="orange"
+                            loading={loading}
+                        />
+                        <RHStatCard
+                            label="Approuvées"
+                            value={leaves.filter((leave) => normalizeStatus(leave.status) === "APPROVED").length}
+                            icon={faCircleCheck}
+                            tone="emerald"
+                            loading={loading}
+                        />
+                    </div>
+                </section>
+
+                <section className="min-w-0 space-y-4">
+                    <RHSectionTitle
+                        eyebrow="Répertoire"
+                        title="Liste des demandes"
+                        subtitle="Consultez et gérez les demandes de congé enregistrées."
+                        aside={
+                            <div className="flex items-center gap-2 text-xs text-slate-400">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                {filteredLeaves.length} résultat(s)
+                            </div>
+                        }
+                    />
+
+                    <div className={`${RH_CARD} min-w-0 p-3 sm:p-4`}>
+                        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="relative min-w-0 flex-1">
+                                <FontAwesomeIcon
+                                    icon={faSearch}
+                                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher par motif, statut ou employé..."
+                                    value={search}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    className={RH_SEARCH_BASE}
+                                />
+                            </div>
+
+                            <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={exportToCSV}
+                                    disabled={filteredLeaves.length === 0}
+                                    className={RH_BTN_SECONDARY}
+                                    title="Exporter au format CSV"
+                                >
+                                    <FontAwesomeIcon icon={faFileDownload} />
+                                    <span>Exporter CSV</span>
+                                </button>
+
+                                <Link href="/dashboard/RH/leave/new" className={RH_BTN_PRIMARY}>
+                                    <FontAwesomeIcon icon={faPlus} />
+                                    <span>Ajouter un congé</span>
+                                </Link>
+                            </div>
                         </div>
                     </div>
+                </section>
 
-                    <div className="flex items-center gap-2.5 justify-end">
-                        <button
-                            onClick={exportToCSV}
-                            disabled={filteredLeaves.length === 0}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-50 transition-all"
-                            title="Exporter au format CSV"
-                        >
-                            <FontAwesomeIcon icon={faFileDownload} className="text-slate-400" />
-                            <span className="hidden sm:inline">Exporter</span>
-                        </button>
-
-                        <Link
-                            href="/dashboard/RH/leave/new"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-all dark:bg-blue-600 dark:hover:bg-blue-500"
-                        >
-                            <span className="text-sm">+</span>
-                            <span>Ajouter un congé</span>
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Tableau : occupe l'espace restant et défile en interne */}
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="min-h-0 flex-1 overflow-auto">
-                        <table className="w-full min-w-[900px] text-left text-sm text-slate-600 dark:text-slate-300">
-                            <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-800">
+                <div className={`${RH_CARD} min-w-0 overflow-hidden`}>
+                    <div className="w-full min-w-0 max-w-full overflow-x-auto">
+                        <table className={RH_TABLE}>
+                            <thead className={RH_TABLE_HEAD}>
                                 <tr>
-                                    <th scope="col" className="px-6 py-4">Employé</th>
-                                    <th scope="col" className="px-6 py-4">Type de congé</th>
-                                    <th scope="col" className="px-6 py-4">Motif</th>
-                                    <th scope="col" className="px-6 py-4">Date de début</th>
-                                    <th scope="col" className="px-6 py-4">Date de fin</th>
-                                    <th scope="col" className="px-6 py-4">Statut</th>
-                                    <th scope="col" className="px-6 py-4">Actions</th>
+                                    <th className={`${RH_TH} px-5`}>Employé</th>
+                                    <th className={`${RH_TH} px-5`}>Type de congé</th>
+                                    <th className={`${RH_TH} px-5`}>Motif</th>
+                                    <th className={`${RH_TH} px-5`}>Date de début</th>
+                                    <th className={`${RH_TH} px-5`}>Date de fin</th>
+                                    <th className={`${RH_TH} px-5`}>Statut</th>
+                                    <th className={`${RH_TH} px-5 text-right`}>Actions</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                            <tbody>
                                 {loading ? (
                                     Array.from({ length: limit }).map((_, index) => (
                                         <tr key={index} className="animate-pulse">
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-20 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-24 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-48 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-48 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-20 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-4 w-20 ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <div className="h-6 w-24 bg-slate-200 dark:bg-slate-800 rounded-full" />
+                                            <td className={RH_TD}>
+                                                <div className={`h-6 w-24 rounded-full ${RH_SKELETON}`} />
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className={RH_TD}>
                                                 <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                                                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
+                                                    <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
                                                 </div>
                                             </td>
                                         </tr>
                                     ))
                                 ) : currentData.length > 0 ? (
                                     currentData.map((leave) => (
-                                        <tr
-                                            key={leave.id}
-                                            className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
-                                        >
-                                            {/* Employé */}
-                                            <td className="px-6 py-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                                        <tr key={leave.id} className={RH_TABLE_ROW}>
+                                            <td className={`${RH_TD} whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100`}>
                                                 {leave.User?.firstname ?? ""} {leave.User?.lastname ?? ""}
                                             </td>
 
-                                            {/* Type de congé */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 {leave.LeaveType.title}
                                             </td>
 
-                                            {/* Motif (tronqué, texte complet au survol) */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
+                                            <td className={`${RH_TD} text-slate-600 dark:text-slate-400`}>
                                                 <div
                                                     className="max-w-[260px] truncate"
                                                     title={leave.reason || undefined}
@@ -519,7 +586,7 @@ export default function LeaveList() {
                                                 </div>
                                                 {normalizeStatus(leave.status) === "REJECTED" && leave.rejectedReason && (
                                                     <div
-                                                        className="mt-0.5 max-w-[260px] truncate text-xs text-red-600 dark:text-red-400"
+                                                        className="mt-0.5 max-w-[260px] truncate text-xs text-rose-600 dark:text-rose-400"
                                                         title={leave.rejectedReason}
                                                     >
                                                         Refus : {leave.rejectedReason}
@@ -527,18 +594,15 @@ export default function LeaveList() {
                                                 )}
                                             </td>
 
-                                            {/* Date de début */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 {formatDate(leave.startDate)}
                                             </td>
 
-                                            {/* Date de fin */}
-                                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                                                 {formatDate(leave.endDate)}
                                             </td>
 
-                                            {/* Statut (modifiable) */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className={`${RH_TD} whitespace-nowrap`}>
                                                 <StatusBadge
                                                     status={leave.status}
                                                     loading={updatingStatusId === leave.id}
@@ -546,74 +610,51 @@ export default function LeaveList() {
                                                 />
                                             </td>
 
-                                            {/* Actions */}
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-1">
-                                                    <button
+                                            <td className={RH_TD}>
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <RHActionButton
+                                                        icon={faPen}
                                                         title="Modifier"
+                                                        tone="orange"
                                                         onClick={() =>
                                                             checkAccessAndExecute(() => {
                                                                 router.push(`/dashboard/RH/leave/edit/${leave.id}`);
                                                             })
                                                         }
-                                                        className="p-2 rounded-lg text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-all"
-                                                    >
-                                                        <FontAwesomeIcon icon={faPen} className="w-4 h-4" />
-                                                    </button>
+                                                    />
 
-                                                    <button
+                                                    <RHActionButton
+                                                        icon={faTrashAlt}
                                                         title="Supprimer"
+                                                        tone="rose"
                                                         onClick={() => handleDeleteLeave(leave.id)}
-                                                        className="p-2 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all"
-                                                    >
-                                                        <FontAwesomeIcon icon={faTrashAlt} className="w-4 h-4" />
-                                                    </button>
+                                                    />
                                                 </div>
                                             </td>
                                         </tr>
                                     ))
                                 ) : (
-                                    <tr>
-                                        <td colSpan={7} className="py-12 text-center text-slate-500">
-                                            Aucune demande de congé trouvée.
-                                        </td>
-                                    </tr>
+                                    <RHEmptyState
+                                        icon={faCalendarDays}
+                                        title="Aucune demande de congé trouvée"
+                                        description="Aucun résultat ne correspond à votre recherche."
+                                        colSpan={7}
+                                    />
                                 )}
                             </tbody>
                         </table>
                     </div>
 
-                    {/* Pagination (toujours visible sous le tableau) */}
-                    <div className="flex shrink-0 flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            Page{" "}
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{page}</span>{" "}
-                            sur{" "}
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{maxPage}</span>
-                        </p>
-
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                disabled={page === 1}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                            >
-                                <FontAwesomeIcon icon={faChevronLeft} className="text-sm" />
-                                <span>Précédent</span>
-                            </button>
-
-                            <button
-                                onClick={() => setPage((p) => Math.min(maxPage, p + 1))}
-                                disabled={page === maxPage}
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                            >
-                                <span>Suivant</span>
-                                <FontAwesomeIcon icon={faChevronRight} className="text-sm" />
-                            </button>
-                        </div>
-                    </div>
+                    <RHPagination
+                        page={page}
+                        maxPage={maxPage}
+                        total={filteredLeaves.length}
+                        from={filteredLeaves.length === 0 ? 0 : (page - 1) * limit + 1}
+                        to={Math.min(page * limit, filteredLeaves.length)}
+                        onPageChange={setPage}
+                    />
                 </div>
-            </main>
-        </div>
+            </div>
+        </main>
     );
 }

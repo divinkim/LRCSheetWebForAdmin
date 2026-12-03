@@ -1,13 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTags } from "@fortawesome/free-solid-svg-icons";
 import { ClipLoader } from "react-spinners";
 import { formElements } from "@/components/FormElements/forms";
-import { providers } from "@/index";
 import { cn } from "@/lib/utils";
 import useEditLeaveType from "./hook";
+import {
+  RHHero,
+  RHAsideStat,
+  RHField,
+  RHFormCard,
+  RHNavLink,
+  RH_BTN_PRIMARY,
+  RH_FIELD_BASE,
+  RH_FILE_FIELD,
+  RH_PAGE,
+  RH_CONTAINER,
+} from "@/app/dashboard/RH/_ui";
 
 /* -------------------------------------------------------------------------- */
 /*  SearchableSelect : select avec barre de recherche                          */
@@ -137,9 +147,9 @@ function SearchableSelect({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "flex w-full items-center rounded-xl border bg-slate-50 dark:bg-slate-800/60 px-4 py-3 pr-16 text-left text-sm font-medium shadow-sm transition-all cursor-pointer",
-          "focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20",
+          "focus:border-[#359ADE] focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#359ADE]/20",
           open
-            ? "border-blue-500 bg-white dark:bg-slate-800 ring-2 ring-blue-500/20"
+            ? "border-[#359ADE] bg-white dark:bg-slate-800 ring-2 ring-[#359ADE]/20"
             : "border-slate-200 dark:border-slate-700/80"
         )}
       >
@@ -212,7 +222,7 @@ function SearchableSelect({
               onKeyDown={onSearchKeyDown}
               placeholder={searchPlaceholder}
               autoComplete="off"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#359ADE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#359ADE]/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
             />
           </div>
 
@@ -237,7 +247,7 @@ function SearchableSelect({
                       "flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm",
                       i === activeIndex && "bg-slate-100 dark:bg-slate-800",
                       isSelected
-                        ? "font-semibold text-blue-600 dark:text-blue-400"
+                        ? "font-semibold text-[#359ADE] dark:text-[#8ccfff]"
                         : "text-slate-800 dark:text-slate-200"
                     )}
                   >
@@ -275,71 +285,68 @@ export default function AddLeave() {
   } = useEditLeaveType();
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 p-4 sm:p-6 lg:p-8 transition-colors duration-200">
-      <div className="mx-auto max-w-7xl space-y-8">
-
-        {/* 📌 HEADER & NAVIGATION */}
+    <main className={RH_PAGE}>
+      <div className={RH_CONTAINER}>
         {formElements.map((element, idx) => (
-          <div key={idx} className="flex flex-col gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Modifier un type congé
-                </h1>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Renseignez les détails ci-dessous pour modifier une nouvelle fiche de type de congé.
-                </p>
-              </div>
-            </div>
+          <div key={idx} className="space-y-5">
+            <RHHero
+              label="Gestion des congés"
+              title="Modifier un type de congé"
+              description="Mettez à jour les informations du type de congé sélectionné."
+              icon={faTags}
+              chips={[
+                { label: "Ressources humaines" },
+                { label: "Édition" },
+              ]}
+              aside={
+                <RHAsideStat
+                  label="Formulaire"
+                  value="Type"
+                  caption="Mise à jour"
+                  icon={faTags}
+                />
+              }
+            />
 
-            {/* Action Links Bar */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3">
               {element.addOrEditLeaveType.navigationLinks.map((navItem, index) => {
                 // Masquer selon le rôle si nécessaire
                 if (index === 1 && adminRole !== "Super_Admin_Platform") return null;
 
                 return (
-                  <Link
-                    key={index}
-                    href={navItem.href}
-                    className="inline-flex items-center gap-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white active:scale-95"
-                  >
-                    <FontAwesomeIcon icon={navItem.icon} className="text-blue-600 dark:text-blue-400 text-sm" />
-                    <span>{navItem.title}</span>
-                  </Link>
+                  <RHNavLink key={index} href={navItem.href} icon={navItem.icon}>
+                    {navItem.title}
+                  </RHNavLink>
                 );
               })}
             </div>
           </div>
         ))}
 
-        {/* 📝 FORM CARD CONTAINER
-            overflow-visible : nécessaire pour que la liste déroulante du select
-            ne soit pas coupée par les bords de la carte */}
-        <div className="overflow-visible rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/50 shadow-sm dark:shadow-xl transition-all duration-200">
-          {/* Card Header */}
-          {formElements.map((element, idx) => (
-            <div key={idx} className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-5">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                {element.addOrEditLeaveType.updateLeaveTypePostTitlePage}
-              </h2>
-              <p className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-slate-400">
-                <span className="text-amber-500 font-bold">*</span> Champs obligatoires
-              </p>
-            </div>
-          ))}
-
-          <div className="p-6 sm:p-8">
-
-            {/* Form Fields Grid */}
+        {formElements.map((element, idx) => (
+          <RHFormCard
+            key={idx}
+            title={element.addOrEditLeaveType.updateLeaveTypePostTitlePage}
+            icon={faTags}
+            className="overflow-visible"
+            footer={
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isLoading}
+                className={RH_BTN_PRIMARY}
+              >
+                {isLoading ? (
+                  <ClipLoader color="#ffffff" size={18} />
+                ) : (
+                  <span>Exécuter</span>
+                )}
+              </button>
+            }
+          >
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {formElements.map((element) =>
                 element.addOrEditLeaveType.inputs.map((e) => {
-                  // Règle de masquage
-                  // const isHidden = e.alias === "adminService" && inputs.role === null;
-                  // if (isHidden) return null;
-
-                  // Options du select (dynamiques ou statiques)
                   const selectOptions: SelectOption[] = e.selectedInput
                     ? ((e.dynamicOptions?.status ? dynamicArrayData : staticArrayData).find(
                       (item: any) => item.alias === e.alias
@@ -347,19 +354,12 @@ export default function AddLeave() {
                     : [];
 
                   return (
-                    <div
+                    <RHField
                       key={e.alias}
-                      className={cn(
-                        "flex flex-col gap-2",
-                        e.textarea && "md:col-span-2" // Met le textarea sur toute la largeur sur grand écran
-                      )}
+                      label={e.label}
+                      required={e.requireField}
+                      className={cn(e.textarea && "md:col-span-2")}
                     >
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                        {e.requireField && <span className="mr-1 text-amber-500 font-bold">*</span>}
-                        {e.label}
-                      </label>
-
-                      {/* Champ Input Standard */}
                       {!e.selectedInput && !e.textarea && (
                         <input
                           type={e.type}
@@ -368,17 +368,6 @@ export default function AddLeave() {
                           placeholder={e.placeholder}
                           onChange={async (v) => {
                             let field = e.alias;
-                            // if (e.type === "file") {
-                            //   const files = v.target.files?.[0];
-                            //   if (!files) return;
-                            //   const response = await providers.API.post(providers.APIUrl, "sendFiles", null, { files });
-                            //   if (response.status) {
-                            //     const updatedInputs = { ...inputs, [field]: response.filename };
-                            //     setInputs(updatedInputs);
-                            //     localStorage.setItem(LOCAL_KEY, JSON.stringify(updatedInputs));
-                            //     return;
-                            //   }
-                            // }
 
                             const updatedInputs = {
                               ...inputs,
@@ -387,14 +376,10 @@ export default function AddLeave() {
                             setInputs(updatedInputs);
                             localStorage.setItem(LOCAL_KEY, JSON.stringify(updatedInputs));
                           }}
-                          className={cn(
-                            "w-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100 shadow-sm transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20",
-                            e.type === "file" && "file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 dark:file:bg-blue-900/30 file:px-3 file:py-1 file:text-sm file:font-semibold file:text-blue-600 dark:file:text-blue-400 hover:file:bg-blue-100"
-                          )}
+                          className={cn(RH_FIELD_BASE, e.type === "file" && RH_FILE_FIELD)}
                         />
                       )}
 
-                      {/* Champ Select avec barre de recherche */}
                       {e.selectedInput && !e.textarea && (
                         <SearchableSelect
                           value={inputs?.[e.alias]}
@@ -416,7 +401,6 @@ export default function AddLeave() {
                         />
                       )}
 
-                      {/* Champ Textarea */}
                       {!e.selectedInput && e.textarea && (
                         <textarea
                           rows={4}
@@ -431,33 +415,16 @@ export default function AddLeave() {
                             setInputs(fieldValue);
                             localStorage.setItem(LOCAL_KEY, JSON.stringify(fieldValue));
                           }}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-sm font-medium text-slate-800 dark:text-slate-100 shadow-sm transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                          className={RH_FIELD_BASE}
                         />
                       )}
-                    </div>
+                    </RHField>
                   );
                 })
               )}
             </div>
-
-            {/* Form Actions Footer */}
-            <div className="mt-8 flex justify-end border-t border-slate-200 dark:border-slate-800 pt-6">
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={isLoading}
-                className="inline-flex w-full sm:w-auto min-w-[150px] items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition-all duration-200 hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 dark:bg-blue-600 dark:hover:bg-blue-500"
-              >
-                {isLoading ? (
-                  <ClipLoader color="#ffffff" size={18} />
-                ) : (
-                  <span>Exécuter</span>
-                )}
-              </button>
-            </div>
-
-          </div>
-        </div>
+          </RHFormCard>
+        ))}
       </div>
     </main>
   );

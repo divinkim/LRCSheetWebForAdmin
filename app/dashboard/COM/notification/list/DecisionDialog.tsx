@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle, X, Loader2 } from "lucide-react";
+import { RH_FIELD_BASE, RH_BTN_SECONDARY } from "@/app/dashboard/COM/_ui";
 
 export type DecisionAction = "ACCEPTED" | "DENIED";
 
@@ -59,93 +60,95 @@ export default function DecisionDialog({
             aria-modal="true"
             aria-labelledby="decision-dialog-title"
         >
-            {/* Fond */}
             <div
                 className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
                 onClick={() => !submitting && onClose()}
             />
 
-            {/* Contenu */}
-            <div className="relative w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-                <button
-                    onClick={onClose}
-                    disabled={submitting}
-                    aria-label="Fermer"
-                    className="absolute right-4 top-4 rounded-full p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                >
-                    <X className="h-4 w-4" />
-                </button>
+            <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/[0.07] dark:bg-[#101d32]">
+                <div className="h-0.5 bg-gradient-to-r from-[#359ADE] via-[#359ADE]/70 to-[#FFAB02]" />
 
-                <div className="flex items-start gap-4">
-                    <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                            isAccept
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                : "bg-red-500/10 text-red-600 dark:text-red-400"
-                        }`}
-                    >
-                        {isAccept ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
-                    </div>
-                    <div className="min-w-0">
-                        <h2
-                            id="decision-dialog-title"
-                            className="text-lg font-semibold text-blue-700 dark:text-white"
-                        >
-                            {isAccept ? "Accepter la demande" : "Refuser la demande"}
-                        </h2>
-                        <p className="mt-0.5 truncate text-sm text-gray-500 dark:text-slate-400">
-                            {notificationTitle || "Notification sans titre"}
-                        </p>
-                    </div>
-                </div>
-
-                <label
-                    htmlFor="decision-comment"
-                    className="mt-5 block text-sm font-medium text-gray-700 dark:text-slate-300"
-                >
-                    Commentaire {commentRequired ? <span className="text-red-600">*</span> : "(facultatif)"}
-                </label>
-                <textarea
-                    id="decision-comment"
-                    ref={textareaRef}
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    disabled={submitting}
-                    rows={4}
-                    placeholder={
-                        isAccept
-                            ? "Ajoutez un message pour l'utilisateur…"
-                            : "Expliquez la raison du refus…"
-                    }
-                    className="mt-1.5 w-full resize-none rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm text-gray-700 outline-none transition-all placeholder:text-gray-500 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/15"
-                />
-
-                {error && (
-                    <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
-                        {error}
-                    </p>
-                )}
-
-                <div className="mt-6 flex justify-end gap-2">
+                <div className="p-6">
                     <button
                         onClick={onClose}
                         disabled={submitting}
-                        className="rounded-full px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                        aria-label="Fermer"
+                        className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                     >
-                        Annuler
+                        <X className="h-4 w-4" />
                     </button>
-                    <button
-                        onClick={() => onConfirm(comment.trim())}
-                        disabled={!canSubmit}
-                        className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white shadow-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+
+                    <div className="flex items-start gap-4">
+                        <div
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${
+                                isAccept
+                                    ? "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400"
+                                    : "bg-rose-500/10 text-rose-600 ring-rose-500/20 dark:text-rose-400"
+                            }`}
+                        >
+                            {isAccept ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
+                        </div>
+                        <div className="min-w-0">
+                            <h2
+                                id="decision-dialog-title"
+                                className="text-lg font-bold text-slate-900 dark:text-white"
+                            >
+                                {isAccept ? "Accepter la demande" : "Refuser la demande"}
+                            </h2>
+                            <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400">
+                                {notificationTitle || "Notification sans titre"}
+                            </p>
+                        </div>
+                    </div>
+
+                    <label
+                        htmlFor="decision-comment"
+                        className="mt-5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300"
+                    >
+                        Commentaire {commentRequired ? <span className="text-rose-600">*</span> : "(facultatif)"}
+                    </label>
+                    <textarea
+                        id="decision-comment"
+                        ref={textareaRef}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        disabled={submitting}
+                        rows={4}
+                        placeholder={
                             isAccept
-                                ? "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-600"
-                                : "bg-red-600 hover:bg-red-700 focus-visible:ring-red-600"
-                        }`}
-                    >
-                        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {isAccept ? "Confirmer l'acceptation" : "Confirmer le refus"}
-                    </button>
+                                ? "Ajoutez un message pour l'utilisateur…"
+                                : "Expliquez la raison du refus…"
+                        }
+                        className={`${RH_FIELD_BASE} mt-1.5 resize-none disabled:opacity-60`}
+                    />
+
+                    {error && (
+                        <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-400">
+                            {error}
+                        </p>
+                    )}
+
+                    <div className="mt-6 flex justify-end gap-2">
+                        <button
+                            onClick={onClose}
+                            disabled={submitting}
+                            className={RH_BTN_SECONDARY}
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            onClick={() => onConfirm(comment.trim())}
+                            disabled={!canSubmit}
+                            className={`inline-flex h-11 items-center gap-2 rounded-xl px-5 text-xs font-bold text-white shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+                                isAccept
+                                    ? "bg-emerald-600 shadow-emerald-600/20 hover:bg-emerald-700 focus-visible:ring-emerald-600"
+                                    : "bg-rose-600 shadow-rose-600/20 hover:bg-rose-700 focus-visible:ring-rose-600"
+                            }`}
+                        >
+                            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                            {isAccept ? "Confirmer l'acceptation" : "Confirmer le refus"}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

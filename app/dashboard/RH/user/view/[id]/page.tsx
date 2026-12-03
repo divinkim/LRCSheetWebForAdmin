@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -20,18 +19,14 @@ import {
   faCheckCircle,
   faUserCircle,
   faCalendarCheck,
-  faLocationDot,
-  faInfoCircle,
-  faClock,
+  faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { dateFormat, providers } from "@/index";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { User, UserResponseDto, LeaveListDto } from "@/types/global";
-
-const BLUE = "#359ADE";
-const ORANGE = "#FFAB02";
+import { RH_PAGE, RH_CONTAINER, RH_CARD } from "@/app/dashboard/RH/_ui";
 
 const formatAmount = (value: number | string | null | undefined) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -63,13 +58,13 @@ function SectionTitle({
   description?: string;
 }) {
   return (
-    <div className="flex items-start gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE]">
+    <div className="flex items-start gap-3 border-b border-slate-200/80 pb-4 dark:border-white/[0.07]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
         <FontAwesomeIcon icon={icon} className="text-sm" />
       </div>
 
       <div className="min-w-0">
-        <h3 className="font-bold text-slate-800 dark:text-white">
+        <h3 className="font-bold text-slate-900 dark:text-white">
           {title}
         </h3>
 
@@ -111,7 +106,7 @@ function InfoItem({
         <p
           className={`min-w-0 break-words text-sm font-semibold ${
             accent
-              ? "text-[#359ADE]"
+              ? "text-[#359ADE] dark:text-[#8ccfff]"
               : "text-slate-700 dark:text-slate-200"
           }`}
         >
@@ -131,7 +126,7 @@ function DetailCard({
 }) {
   return (
     <section
-      className={`min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:p-6 ${className}`}
+      className={`${RH_CARD} min-w-0 p-5 transition-shadow duration-200 hover:shadow-md sm:p-6 ${className}`}
     >
       {children}
     </section>
@@ -239,10 +234,10 @@ export default function GetUserProfile() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen w-full items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950">
+      <main className={`${RH_PAGE} flex min-h-screen items-center justify-center`}>
         <div className="flex flex-col items-center gap-4">
           <div className="relative flex h-14 w-14 items-center justify-center">
-            <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-slate-200 border-t-[#359ADE] dark:border-slate-800 dark:border-t-[#359ADE]" />
+            <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-slate-200 border-t-[#359ADE] dark:border-white/10 dark:border-t-[#359ADE]" />
             <FontAwesomeIcon
               icon={faUser}
               className="text-lg text-[#359ADE]"
@@ -264,9 +259,9 @@ export default function GetUserProfile() {
 
   if (notFound || !user) {
     return (
-      <main className="flex min-h-[70vh] w-full items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+      <main className={`${RH_PAGE} flex min-h-[70vh] items-center justify-center`}>
+        <div className={`${RH_CARD} w-full max-w-md p-8 text-center`}>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
             <FontAwesomeIcon icon={faUserCircle} className="text-3xl" />
           </div>
 
@@ -281,7 +276,7 @@ export default function GetUserProfile() {
           <button
             type="button"
             onClick={() => window.history.back()}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#359ADE] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#2586c5]"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#359ADE] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-[#359ADE]/20 transition hover:bg-[#2387c8]"
           >
             <FontAwesomeIcon icon={faArrowLeft} />
             Retour
@@ -299,22 +294,29 @@ export default function GetUserProfile() {
   const isActive = Boolean((user as any).isActive ?? (user as any).active ?? true);
 
   return (
-    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-[#F4F7FB] p-3 text-slate-800 transition-colors dark:bg-slate-950 dark:text-slate-100 sm:p-5 lg:p-7">
-      <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-5">
-
-        {/* En-tête */}
+    <main className={RH_PAGE}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+      />
+      <div className={RH_CONTAINER}>
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-slate-400">
               <span>Ressources humaines</span>
               <span>/</span>
-              <span className="text-[#359ADE]">Collaborateurs</span>
+              <span className="text-[#359ADE] dark:text-[#8ccfff]">Collaborateurs</span>
               <span>/</span>
               <span className="text-slate-500 dark:text-slate-400">Profil</span>
             </div>
 
+            <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#359ADE] dark:text-[#8ccfff]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#359ADE]" />
+              Gestion RH
+            </p>
+
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-              Fiche collaborateur
+              Fiche collaborateur<span className="text-[#FFAB02]">.</span>
             </h1>
 
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -325,18 +327,17 @@ export default function GetUserProfile() {
           <button
             type="button"
             onClick={() => window.history.back()}
-            className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:border-[#359ADE]/40 hover:text-[#359ADE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:border-[#359ADE]/40 hover:bg-[#359ADE]/5 hover:text-[#359ADE] dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-[#359ADE]/10 dark:hover:text-[#8ccfff]"
           >
             <FontAwesomeIcon icon={faArrowLeft} />
             Retour
           </button>
         </div>
 
-        {/* Bannière profil */}
-        <section className="relative min-w-0 overflow-hidden rounded-2xl bg-[#16324F] shadow-lg shadow-[#16324F]/10">
-          <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full border-[35px] border-white/[0.04]" />
-          <div className="absolute -bottom-24 right-1/4 h-52 w-52 rounded-full bg-[#359ADE]/10 blur-2xl" />
-          <div className="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-[#359ADE] via-[#359ADE] to-[#FFAB02]" />
+        <section className="relative isolate min-w-0 overflow-hidden rounded-[24px] bg-[#10243E] shadow-[0_20px_55px_-25px_rgba(16,36,62,0.45)]">
+          <div aria-hidden className="pointer-events-none absolute -right-20 -top-32 h-[350px] w-[350px] rounded-full border border-white/[0.07]" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-36 right-24 h-72 w-72 rounded-full bg-[#359ADE]/20 blur-[90px]" />
+          <div aria-hidden className="pointer-events-none absolute -left-24 -bottom-40 h-72 w-72 rounded-full bg-[#FFAB02]/10 blur-[80px]" />
 
           <div className="relative flex min-w-0 flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:p-8">
             <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
@@ -351,7 +352,7 @@ export default function GetUserProfile() {
                 />
 
                 <span
-                  className={`absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-[#16324F] ${
+                  className={`absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-[#10243E] ${
                     isActive ? "bg-emerald-400" : "bg-slate-400"
                   }`}
                   title={isActive ? "Compte actif" : "Compte inactif"}
@@ -390,7 +391,7 @@ export default function GetUserProfile() {
 
                   {user.email && (
                     <span className="flex min-w-0 items-center gap-2">
-                      <FontAwesomeIcon icon={faEnvelope} className="text-[#359ADE]" />
+                      <FontAwesomeIcon icon={faEnvelope} className="text-[#8ccfff]" />
                       <span className="break-all">{user.email}</span>
                     </span>
                   )}
@@ -401,22 +402,22 @@ export default function GetUserProfile() {
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Link
                 href={`/dashboard/RH/user/edit/${user.id}`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FFAB02] px-5 py-3 text-sm font-extrabold text-[#16324F] shadow-lg shadow-black/10 transition hover:bg-[#ffc044] active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FFAB02] px-5 py-3 text-sm font-extrabold text-[#10243E] shadow-lg shadow-black/10 transition hover:bg-[#ffc044] active:scale-[0.98]"
               >
                 <FontAwesomeIcon icon={faPen} />
                 Modifier le profil
               </Link>
             </div>
           </div>
+          <div className="flex h-1 w-full">
+            <div className="w-1/3 bg-[#359ADE]" />
+            <div className="w-1/3 bg-[#FFAB02]" />
+            <div className="w-1/3 bg-[#359ADE]/40" />
+          </div>
         </section>
 
-        {/* Contenu */}
         <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-3">
-
-          {/* Colonne principale */}
           <div className="min-w-0 space-y-5 xl:col-span-2">
-
-            {/* Informations personnelles */}
             <DetailCard>
               <SectionTitle
                 icon={faUser}
@@ -437,7 +438,6 @@ export default function GetUserProfile() {
               </div>
             </DetailCard>
 
-            {/* Poste et contrat */}
             <DetailCard>
               <SectionTitle
                 icon={faBriefcase}
@@ -447,7 +447,7 @@ export default function GetUserProfile() {
 
               <div className="space-y-5 pt-5">
                 <div className="rounded-xl border border-[#359ADE]/15 bg-[#359ADE]/[0.045] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#359ADE]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#359ADE] dark:text-[#8ccfff]">
                     Fonction occupée
                   </p>
 
@@ -463,7 +463,7 @@ export default function GetUserProfile() {
                 </div>
 
                 <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                  <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/[0.07] dark:bg-white/[0.03]">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       Type de contrat
                     </p>
@@ -478,7 +478,7 @@ export default function GetUserProfile() {
                     )}
                   </div>
 
-                  <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                  <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/[0.07] dark:bg-white/[0.03]">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       Période contractuelle
                     </p>
@@ -504,7 +504,6 @@ export default function GetUserProfile() {
               </div>
             </DetailCard>
 
-            {/* Localisation */}
             <DetailCard>
               <SectionTitle
                 icon={faMapMarkerAlt}
@@ -532,9 +531,9 @@ export default function GetUserProfile() {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-[#359ADE]/30 dark:border-slate-800 dark:bg-slate-950/40"
+                    className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-[#359ADE]/30 dark:border-white/[0.07] dark:bg-white/[0.03]"
                   >
-                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE]">
+                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
                       <FontAwesomeIcon icon={item.icon} />
                     </div>
 
@@ -551,10 +550,7 @@ export default function GetUserProfile() {
             </DetailCard>
           </div>
 
-          {/* Colonne latérale */}
           <aside className="min-w-0 space-y-5">
-
-            {/* Statut */}
             <DetailCard>
               <SectionTitle
                 icon={faCheckCircle}
@@ -566,13 +562,13 @@ export default function GetUserProfile() {
                 <div className={`flex items-center justify-between gap-3 rounded-xl border p-4 ${
                   isActive
                     ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20"
-                    : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40"
+                    : "border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.03]"
                 }`}>
                   <div className="flex min-w-0 items-center gap-3">
                     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                       isActive
                         ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400"
-                        : "bg-slate-200 text-slate-500 dark:bg-slate-800"
+                        : "bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-400"
                     }`}>
                       <FontAwesomeIcon icon={faCheckCircle} />
                     </div>
@@ -594,7 +590,6 @@ export default function GetUserProfile() {
               </div>
             </DetailCard>
 
-            {/* Congé en cours */}
             <DetailCard>
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <SectionTitle
@@ -622,7 +617,7 @@ export default function GetUserProfile() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                    <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50 p-3 dark:border-white/[0.07] dark:bg-white/[0.03]">
                       <p className="text-[10px] font-semibold text-slate-400">
                         Début
                       </p>
@@ -631,7 +626,7 @@ export default function GetUserProfile() {
                       </p>
                     </div>
 
-                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                    <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50 p-3 dark:border-white/[0.07] dark:bg-white/[0.03]">
                       <p className="text-[10px] font-semibold text-slate-400">
                         Fin
                       </p>
@@ -643,7 +638,7 @@ export default function GetUserProfile() {
 
                   {leave.reason && (
                     <div className="rounded-xl border border-[#359ADE]/15 bg-[#359ADE]/[0.045] p-3.5">
-                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#359ADE]">
+                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#359ADE] dark:text-[#8ccfff]">
                         Motif du congé
                       </p>
                       <p className="break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -654,7 +649,7 @@ export default function GetUserProfile() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center px-3 py-7 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
                     <FontAwesomeIcon icon={faCalendarAlt} className="text-xl" />
                   </div>
 
@@ -668,7 +663,6 @@ export default function GetUserProfile() {
               )}
             </DetailCard>
 
-            {/* Rémunération */}
             <DetailCard>
               <SectionTitle
                 icon={faWallet}
@@ -677,9 +671,9 @@ export default function GetUserProfile() {
               />
 
               <div className="space-y-3 pt-5">
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
                       <FontAwesomeIcon icon={faCoins} />
                     </div>
                     <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -692,9 +686,9 @@ export default function GetUserProfile() {
                   </span>
                 </div>
 
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
                       <FontAwesomeIcon icon={faMoneyBill1Wave} />
                     </div>
                     <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -707,18 +701,18 @@ export default function GetUserProfile() {
                   </span>
                 </div>
 
-                <div className="relative overflow-hidden rounded-xl border border-[#FFAB02]/30 bg-[#FFAB02]/10 p-4">
+                <div className="relative overflow-hidden rounded-xl border border-[#FFAB02]/25 bg-[#FFAB02]/10 p-4">
                   <div className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-[#FFAB02]/10" />
 
                   <div className="relative flex min-w-0 items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2">
-                      <FontAwesomeIcon icon={faWallet} className="text-[#d28a00]" />
+                      <FontAwesomeIcon icon={faWallet} className="text-[#d18c00] dark:text-[#FFAB02]" />
                       <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                         Salaire final
                       </span>
                     </div>
 
-                    <span className="shrink-0 text-right text-sm font-black text-[#c78300] dark:text-[#FFAB02]">
+                    <span className="shrink-0 text-right text-sm font-black text-[#b87900] dark:text-[#FFAB02]">
                       {formatAmount(user.Salary?.netSalary)}
                     </span>
                   </div>
@@ -726,7 +720,6 @@ export default function GetUserProfile() {
               </div>
             </DetailCard>
 
-            {/* Entreprise */}
             <DetailCard>
               <SectionTitle
                 icon={faBuilding}
@@ -736,7 +729,7 @@ export default function GetUserProfile() {
 
               <div className="pt-5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
                     <FontAwesomeIcon icon={faBuilding} />
                   </div>
 
@@ -746,7 +739,7 @@ export default function GetUserProfile() {
                 </div>
 
                 {user.Enterprise?.description && (
-                  <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <p className="mt-4 border-t border-slate-200/80 pt-3 text-xs leading-relaxed text-slate-500 dark:border-white/[0.07] dark:text-slate-400">
                     {user.Enterprise.description}
                   </p>
                 )}
@@ -755,8 +748,7 @@ export default function GetUserProfile() {
           </aside>
         </div>
 
-        {/* Pied de page */}
-        <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 py-4 text-center dark:border-slate-800 sm:flex-row sm:text-left">
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 py-4 text-center dark:border-white/[0.07] sm:flex-row sm:text-left">
           <p className="text-xs text-slate-400">
             Fiche collaborateur · Ressources humaines
           </p>

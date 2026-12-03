@@ -69,7 +69,7 @@ const TypingDots = () => (
   <span className="flex items-center gap-[3px]" aria-label="écrit">
     {[0, 1, 2].map((i) => (
       <span key={i} style={{ animationDelay: `${i * 160}ms` }}
-        className="h-1.5 w-1.5 animate-bounce rounded-full bg-amber-400 motion-reduce:animate-none" />
+        className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#FFAB02] motion-reduce:animate-none" />
     ))}
   </span>
 );
@@ -80,7 +80,7 @@ const TypingDots = () => (
 const CollaboratorsSkeleton = () => (
   <div className={SHELL}>
     <div className="flex w-full flex-col md:w-80 lg:w-96">
-      <div className="h-32 animate-pulse bg-slate-900" />
+      <div className="h-32 animate-pulse bg-[#10243E]" />
       <div className="flex-1 space-y-1 px-4 py-3">
         {[1, 2, 3, 4, 5, 6, 7].map((k) => (
           <div key={k} className="flex animate-pulse items-center py-3">
@@ -171,7 +171,7 @@ const MessageBubble = React.memo(({
         </button>
       )}
 
-      <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm md:max-w-[65%] ${isMe ? 'rounded-tr-none bg-blue-600 text-white'
+      <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm md:max-w-[65%] ${isMe ? 'rounded-tr-none bg-[#359ADE] text-white'
         : 'rounded-tl-none border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
         } ${item.status === 'failed' ? 'ring-1 ring-red-400' : ''}`}>
 
@@ -466,14 +466,14 @@ function ChatPageContent() {
   const hasDraft = !!inputText.trim() || !!selectedFile;
 
   const headerBtn =
-    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white hover:bg-slate-800 ' +
+    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10 ' +
     'focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500';
 
   return (
     <div className={SHELL}>
       {/* ============ LISTE DES DISCUSSIONS ============ */}
       <aside className={`${selectedCollaborator ? 'hidden md:flex' : 'flex'} h-full w-full shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 md:w-80 lg:w-96`}>
-        <div className="bg-slate-900 shadow-md dark:border-b dark:border-slate-800 dark:shadow-none">
+        <div className="bg-[#10243E] shadow-md dark:border-b dark:border-slate-800 dark:shadow-none">
           <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-5">
             <div className="flex min-w-0 items-center gap-2">
               <button type="button" onClick={() => {
@@ -505,7 +505,7 @@ function ChatPageContent() {
                 title="Visioconférence de groupe"
                 aria-label="Visioconférence de groupe"
                 onClick={openGroupPicker}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
               >
                 <Users className="h-4 w-4" />
               </button>
@@ -515,12 +515,12 @@ function ChatPageContent() {
                 className={headerBtn}>
                 {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
-              <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-slate-900">LRCSheet Pro</span>
+              <span className="rounded-full bg-[#FFAB02] px-3 py-1 text-xs font-bold text-[#10243E]">LRCSheet Pro</span>
             </div>
           </div>
 
           <div className="px-4 pb-2.5">
-            <div className="flex items-center rounded-full border border-slate-700 bg-slate-800 px-3.5">
+            <div className="flex items-center rounded-full border border-white/10 bg-white/10 px-3.5">
               <Search className="h-3.5 w-3.5 text-slate-400" />
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher un collaborateur…"
@@ -536,7 +536,7 @@ function ChatPageContent() {
           <div className="flex gap-2 px-4 pb-3">
             {([['all', 'Tous'], ['unread', 'Non lus'], ['online', 'En ligne']] as [Filter, string][]).map(([k, label]) => (
               <button key={k} type="button" onClick={() => setFilter(k)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${filter === k ? 'border-amber-500 bg-amber-500 text-slate-900' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${filter === k ? 'border-[#FFAB02] bg-[#FFAB02] text-[#10243E]' : 'border-white/15 text-slate-300 hover:bg-white/10'}`}>
                 {label}
               </button>
             ))}
@@ -573,10 +573,10 @@ function ChatPageContent() {
               <button key={item.id} type="button"
                 onClick={() => { selectCollaborator(item); removeNotificationCount(item.id); }}
                 className={`flex w-full items-center border-b border-slate-100 px-4 py-3.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 dark:border-slate-800/70 ${isSelected
-                  ? 'bg-sky-50 dark:bg-slate-800'
+                  ? 'bg-[#359ADE]/10 dark:bg-[#359ADE]/15'
                   : unread > 0
-                    ? 'bg-sky-50/60 hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/70'
-                    : 'bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900'}`}>
+                    ? 'bg-[#359ADE]/[0.05] hover:bg-slate-50 dark:bg-[#359ADE]/[0.06] dark:hover:bg-white/[0.05]'
+                    : 'bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-white/[0.03]'}`}>
                 <div className="relative shrink-0">
                   {item.photo ? (
                     <img src={`${providers.ImageUrl}/${item.photo}`} alt={item.firstname}
@@ -594,7 +594,7 @@ function ChatPageContent() {
                     <span className={`truncate text-base text-slate-800 dark:text-slate-100 ${unread > 0 ? 'font-bold' : 'font-semibold'}`}>
                       {item.firstname} {item.lastname || ''}
                     </span>
-                    <span className={`shrink-0 text-xs font-medium ${unread > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}>{info.time}</span>
+                    <span className={`shrink-0 text-xs font-medium ${unread > 0 ? 'text-[#359ADE] dark:text-[#8ccfff]' : 'text-slate-400 dark:text-slate-500'}`}>{info.time}</span>
                   </div>
                   <div className="mt-0.5 flex items-center justify-between gap-2">
                     {itemWriting ? (
@@ -634,11 +634,11 @@ function ChatPageContent() {
       {/* ============ CONVERSATION ============ */}
       {selectedCollaborator ? (
         <section className="flex h-full min-w-0 flex-1 flex-col bg-slate-100 dark:bg-slate-900">
-          <header className="shrink-0 bg-slate-900 shadow-sm dark:border-b dark:border-slate-800 dark:shadow-none">
+          <header className="shrink-0 bg-[#10243E] shadow-sm dark:border-b dark:border-slate-800 dark:shadow-none">
             <div className="flex items-center justify-between px-3.5 py-3.5">
               <div className="flex min-w-0 flex-1 items-center">
                 <button type="button" onClick={() => selectCollaborator(null)} aria-label="Retour à la liste"
-                  className="mr-1 rounded-full p-2 text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 md:hidden">
+                  className="mr-1 rounded-full p-2 text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 md:hidden">
                   <ArrowLeft className="h-5 w-5" />
                 </button>
 
@@ -687,19 +687,19 @@ function ChatPageContent() {
                 </div>
                 <button type="button" disabled={callsDisabled} title="Appel audio" aria-label="Appel audio"
                   onClick={() => call.startCall(selectedCollaborator, 'audio')}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
                   <Phone className="h-4 w-4" />
                 </button>
                 <button type="button" disabled={callsDisabled} title="Appel vidéo" aria-label="Appel vidéo"
                   onClick={() => call.startCall(selectedCollaborator, 'video')}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#359ADE] text-white hover:bg-[#2387c8] disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
                   <Video className="h-4 w-4" />
                 </button>
                 {/* Visioconférence de groupe : ce collaborateur est présélectionné */}
                 <button type="button" disabled={callsDisabled} title="Visioconférence de groupe"
                   aria-label="Visioconférence de groupe"
                   onClick={openGroupPicker}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
                   <Users className="h-4 w-4" />
                 </button>
               </div>
@@ -739,7 +739,7 @@ function ChatPageContent() {
             {showFab && (
               <button type="button" aria-label="Aller en bas"
                 onClick={() => { isAtBottomRef.current = true; scrollToBottom(true); setShowFab(false); }}
-                className="absolute bottom-3 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-600 shadow-lg hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400 dark:hover:bg-slate-700">
+                className="absolute bottom-3 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#359ADE] shadow-lg hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-[#8ccfff] dark:hover:bg-slate-700">
                 <ChevronDown className="h-4 w-4" />
               </button>
             )}
@@ -792,13 +792,13 @@ function ChatPageContent() {
 
                 {hasDraft ? (
                   <button type="submit" aria-label={editingMessage ? 'Enregistrer la modification' : 'Envoyer le message'} disabled={savingEdit}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-md hover:bg-blue-700 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950">
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#359ADE] text-white shadow-md hover:bg-[#2387c8] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#359ADE] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950">
                     {editingMessage ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
                   </button>
                 ) : (
                   <button type="button" onClick={voice.start} disabled={!!callState || inGroupCall || !connected}
                     aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-md hover:bg-blue-700 active:scale-95 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950">
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#359ADE] text-white shadow-md hover:bg-[#2387c8] active:scale-95 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#359ADE] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950">
                     <Mic className="h-[18px] w-[18px]" />
                   </button>
                 )}
@@ -808,7 +808,7 @@ function ChatPageContent() {
         </section>
       ) : (
         <div className="hidden flex-1 flex-col items-center justify-center bg-slate-100 text-center dark:bg-slate-900 md:flex">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FFAB02]/15 text-[#d18c00] dark:bg-[#FFAB02]/15 dark:text-[#FFAB02]">
             <MessageCircle className="h-6 w-6" />
           </div>
           <p className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-200">Choisissez une discussion</p>
