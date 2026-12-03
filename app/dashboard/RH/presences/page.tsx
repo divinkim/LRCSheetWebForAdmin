@@ -433,7 +433,6 @@ export default function PresencesList() {
                     "Entreprise",
                     "Statut",
                     "Motif du départ",
-                    "Ponctualité",
                     "Actions",
                   ].map((label) => (
                     <th
@@ -451,7 +450,7 @@ export default function PresencesList() {
                 {isLoading ? (
                   Array.from({ length: limit }).map((_, idx) => (
                     <tr key={idx} className="animate-pulse">
-                      {Array.from({ length: 8 }).map((__, col) => (
+                      {Array.from({ length: 7 }).map((__, col) => (
                         <td key={col} className="px-4 py-5">
                           <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-800" />
                         </td>
@@ -695,7 +694,7 @@ export default function PresencesList() {
                         </td>
 
                         {/* PONCTUALITÉ */}
-                        <td className="overflow-hidden px-4 py-4">
+                        {/* <td className="overflow-hidden px-4 py-4">
                           <div className="w-full min-w-0">
                             <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2">
                               <span className="text-[10px] text-gray-400">
@@ -726,7 +725,7 @@ export default function PresencesList() {
                               />
                             </div>
                           </div>
-                        </td>
+                        </td> */}
 
                         {/* ACTIONS */}
                         <td className="overflow-hidden px-4 py-4">

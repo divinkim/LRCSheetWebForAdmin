@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -6,7 +7,17 @@ import {
     useState,
     ReactNode,
     useCallback,
+    useEffect,
+    useRef,
 } from "react";
+
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+    faCircleCheck,
+    faCircleExclamation,
+    faCircleInfo,
+    faXmark,
+} from "@fortawesome/free-solid-svg-icons";
 
 type ToastType = "success" | "error" | "info";
 
@@ -15,6 +26,7 @@ type ToastItem = {
     title: string;
     message: string;
     type: ToastType;
+    leaving?: boolean;
 };
 
 type ToastContextType = {
@@ -25,12 +37,91 @@ type ToastContextType = {
 
 const ToastContext = createContext<ToastContextType | null>(null);
 
+const TOAST_DURATION = 4000;
+const EXIT_DURATION = 300;
+
+const toastStyles = {
+    success: {
+        icon: faCircleCheck,
+        iconColor: "text-emerald-600",
+        iconBg: "bg-emerald-50",
+        title: "text-emerald-950",
+        message: "text-emerald-800/75",
+        progress: "bg-emerald-500",
+        border: "border-emerald-100",
+        label: "Succès",
+    },
+    error: {
+        icon: faCircleExclamation,
+        iconColor: "text-red-600",
+        iconBg: "bg-red-50",
+        title: "text-red-950",
+        message: "text-red-800/75",
+        progress: "bg-red-500",
+        border: "border-red-100",
+        label: "Erreur",
+    },
+    info: {
+        icon: faCircleInfo,
+        iconColor: "text-blue-600",
+        iconBg: "bg-blue-50",
+        title: "text-blue-950",
+        message: "text-blue-800/75",
+        progress: "bg-blue-500",
+        border: "border-blue-100",
+        label: "Information",
+    },
+};
+
 export function ToastProvider({ children }: { children: ReactNode }) {
     const [toasts, setToasts] = useState<ToastItem[]>([]);
 
+    const timers = useRef(
+        new Map<number, ReturnType<typeof setTimeout>>()
+    );
+
+    const exitTimers = useRef(
+        new Map<number, ReturnType<typeof setTimeout>>()
+    );
+
+    const nextId = useRef(0);
+
+    const removeToast = useCallback((id: number) => {
+        const timer = timers.current.get(id);
+
+        if (timer) {
+            clearTimeout(timer);
+            timers.current.delete(id);
+        }
+
+        setToasts((prev) =>
+            prev.map((toast) =>
+                toast.id === id
+                    ? { ...toast, leaving: true }
+                    : toast
+            )
+        );
+
+        const existingExitTimer = exitTimers.current.get(id);
+
+        if (existingExitTimer) {
+            clearTimeout(existingExitTimer);
+        }
+
+        const exitTimer = setTimeout(() => {
+            setToasts((prev) =>
+                prev.filter((toast) => toast.id !== id)
+            );
+
+            exitTimers.current.delete(id);
+        }, EXIT_DURATION);
+
+        exitTimers.current.set(id, exitTimer);
+    }, []);
+
     const pushToast = useCallback(
         (type: ToastType, title: string, message: string) => {
-            const id = Date.now();
+            const id = ++nextId.current;
 
             const newToast: ToastItem = {
                 id,
@@ -41,11 +132,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
             setToasts((prev) => [...prev, newToast]);
 
-            setTimeout(() => {
-                setToasts((prev) => prev.filter((t) => t.id !== id));
-            }, 3000);
+            const timer = setTimeout(() => {
+                removeToast(id);
+            }, TOAST_DURATION);
+
+            timers.current.set(id, timer);
         },
-        []
+        [removeToast]
     );
 
     const success = useCallback(
@@ -69,53 +162,111 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         [pushToast]
     );
 
+    useEffect(() => {
+        return () => {
+            timers.current.forEach((timer) => clearTimeout(timer));
+            exitTimers.current.forEach((timer) => clearTimeout(timer));
+
+            timers.current.clear();
+            exitTimers.current.clear();
+        };
+    }, []);
+
     return (
         <ToastContext.Provider value={{ success, error, info }}>
             {children}
 
-            {/* UI */}
-            <div className="fixed bottom-10 right-5 z-50 space-y-2">
-                {toasts.map((t) => (
-                    <div
-                        key={t.id}
-                        className={`min-w-[280px] rounded-lg border p-4 shadow-lg animate-in slide-in-from-right ${
-                            t.type === "success"
-                                ? "border-green-200 bg-green-50"
-                                : t.type === "error"
-                                ? "border-red-200 bg-red-50"
-                                : "border-blue-200 bg-blue-50"
-                        }`}
-                    >
-                        <p
-                            className={`font-semibold ${
-                                t.type === "success"
-                                    ? "text-green-800"
-                                    : t.type === "error"
-                                    ? "text-red-800"
-                                    : "text-blue-800"
-                            }`}
-                        >
-                            {t.type === "success"
-                                ? "✅"
-                                : t.type === "error"
-                                ? "⛔"
-                                : "ℹ️"}{" "}
-                            {t.title}
-                        </p>
+            {/* Notifications container */}
+            <div
+                aria-live="polite"
+                aria-atomic="false"
+                className="fixed bottom-5 right-5 z-[9999] flex w-[calc(100%-2.5rem)] max-w-[390px] flex-col gap-3 pointer-events-none sm:bottom-7 sm:right-7"
+            >
+                {toasts.map((toast) => {
+                    const style = toastStyles[toast.type];
 
-                        <p
-                            className={`text-sm ${
-                                t.type === "success"
-                                    ? "text-green-700"
-                                    : t.type === "error"
-                                    ? "text-red-700"
-                                    : "text-blue-700"
+                    return (
+                        <div
+                            key={toast.id}
+                            role={toast.type === "error" ? "alert" : "status"}
+                            className={`pointer-events-auto relative overflow-hidden rounded-2xl border ${style.border} bg-white shadow-[0_12px_40px_rgba(15,23,42,0.12)] transition-all duration-300 ease-out ${
+                                toast.leaving
+                                    ? "translate-x-8 opacity-0 scale-95"
+                                    : "translate-x-0 opacity-100 scale-100 animate-in slide-in-from-right-5 fade-in"
                             }`}
                         >
-                            {t.message}
-                        </p>
-                    </div>
-                ))}
+                            <div className="flex items-start gap-3.5 p-4">
+                                {/* Status icon */}
+                                <div
+                                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${style.iconBg}`}
+                                >
+                                    <FontAwesomeIcon
+                                        icon={style.icon}
+                                        className={`${style.iconColor} text-xl`}
+                                    />
+                                </div>
+
+                                {/* Notification content */}
+                                <div className="min-w-0 flex-1 pt-0.5">
+                                    <div className="mb-1 flex items-center gap-2">
+                                        <span
+                                            className={`text-[10px] font-bold uppercase tracking-[0.12em] ${style.iconColor}`}
+                                        >
+                                            {style.label}
+                                        </span>
+
+                                        <span className="h-1 w-1 rounded-full bg-gray-300" />
+
+                                        <span className="text-[10px] font-medium text-gray-400">
+                                            Notification
+                                        </span>
+                                    </div>
+
+                                    <h4
+                                        className={`text-sm font-bold leading-5 ${style.title}`}
+                                    >
+                                        {toast.title}
+                                    </h4>
+
+                                    <p
+                                        className={`mt-1 break-words text-[13px] leading-5 ${style.message}`}
+                                    >
+                                        {toast.message}
+                                    </p>
+                                </div>
+
+                                {/* Close button */}
+                                <button
+                                    type="button"
+                                    onClick={() => removeToast(toast.id)}
+                                    aria-label="Fermer la notification"
+                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-all duration-200 hover:bg-gray-100 hover:text-gray-700 active:scale-90"
+                                >
+                                    <FontAwesomeIcon
+                                        icon={faXmark}
+                                        className="text-sm"
+                                    />
+                                </button>
+                            </div>
+
+                            {/* Progress bar */}
+                            <div className="h-[3px] w-full overflow-hidden bg-gray-100">
+                                <div
+                                    className={`h-full origin-left ${style.progress} ${
+                                        toast.leaving
+                                            ? "w-0"
+                                            : "animate-toast-progress"
+                                    }`}
+                                    style={{
+                                        animationDuration: `${TOAST_DURATION}ms`,
+                                        animationTimingFunction: "linear",
+                                        animationFillMode: "forwards",
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
         </ToastContext.Provider>
     );
@@ -128,9 +279,5 @@ export function useToast() {
         throw new Error("useToast must be used inside ToastProvider");
     }
 
-    return {
-        success: context.success,
-        error: context.error,
-        info: context.info,
-    };
+    return context;
 }

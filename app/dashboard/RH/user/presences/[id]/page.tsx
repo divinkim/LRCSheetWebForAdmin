@@ -746,7 +746,10 @@ const CalendarPage = () => {
     <div className="min-h-screen bg-[#f5f6fa] p-4 transition-colors dark:bg-[#070e20] sm:p-6 lg:p-8">
       {
         showUpdatePresenceModal && (
-          <UpdatePresenceModal onClose={() => setShowUpdatePresenceModal(false)} />
+          <UpdatePresenceModal onClose={() => {
+             setShowUpdatePresenceModal(false);
+             fetchEvents(Number(userId))
+            }} />
         )
       }
       <style>{CALENDAR_CSS}</style>
