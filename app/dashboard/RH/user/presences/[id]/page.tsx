@@ -923,7 +923,7 @@ const CalendarPage = () => {
           />
         </div>
       </div>
-    </main>
+    </div>
   );
 };
 
