@@ -202,23 +202,59 @@ export const tablesModal = [
             }
         },
 
+        countriesList: {
+            pageTitle: "Liste des pays enregistrés",
+            path: "Dashboard/Localités/Pays enregistrés",
+            links: [
+                {
+                    title: "Ajouter un pays",
+                    href: "/dashboard/LOCALITY/country/new",
+                    icon: faGlobe
+                },
+                {
+                    title: "Ajouter une ville",
+                    href: "/dashboard/LOCALITY/city/new",
+                    icon: faCity
+                },
+                {
+                    title: "Ajouter un arrondissement",
+                    href: "/dashboard/LOCALITY/district/new",
+                    icon: faMapLocationDot
+                },
+                {
+                    title: "Ajouter un quartier",
+                    href: "/dashboard/LOCALITY/quarter/new",
+                    icon: faHouse
+                }
+            ],
+            table: {
+                titles: [
+                    { title: "Noms", alias: "" },
+                    { title: "Codes", alias: "" },
+                    { title: "Villes", alias: "" },
+                    { title: "Créé le", alias: "" },
+                    { title: "Actions", alias: "" },
+                ]
+            }
+        },
+
         quartersList: {
             pageTitle: "Liste des quartiers enregistrés",
             path: "Dashboard/Localités/Quartiers enregistrés",
             links: [
                 {
                     title: "Ajouter un pays",
-                    href: "/dashboard/LOCALITIES/addCountry",
+                    href: "/dashboard/LOCALITY/country/new",
                     icon: faGlobe
                 },
                 {
                     title: "Ajouter un arrondissement",
-                    href: "/dashboard/LOCALITIES/addDistrict",
+                    href: "/dashboard/LOCALITY/district/new",
                     icon: faCity
                 },
                 {
                     title: "Ajouter un quartier",
-                    href: "/dashboard/LOCALITIES/addQuarter",
+                    href: "/dashboard/LOCALITY/quarter/new",
                     icon: faHouse
                 }
             ],
@@ -239,12 +275,12 @@ export const tablesModal = [
             links: [
                 {
                     title: "Ajouter une ville",
-                    href: "/dashboard/LOCALITY/addCity",
+                    href: "/dashboard/LOCALITY/city/new",
                     icon: faCity
                 },
                 {
                     title: "Ajouter un arrondissement",
-                    href: "/dashboard/LOCALITY/addDistrict",
+                    href: "/dashboard/LOCALITY/district/new",
                     icon: faMapLocationDot
                 },
             ],
@@ -263,7 +299,12 @@ export const tablesModal = [
             links: [
                 {
                     title: "Ajouter une ville",
-                    href: "/dashboard/LOCALITY/addCountry",
+                    href: "/dashboard/LOCALITY/city/new",
+                    icon: faCity
+                },
+                {
+                    title: "Ajouter un pays",
+                    href: "/dashboard/LOCALITY/country/new",
                     icon: faGlobe
                 },
             ],
@@ -271,6 +312,7 @@ export const tablesModal = [
                 titles: [
                     { title: "Noms", alias: "" },
                     { title: "Pays", alias: "" },
+                    { title: "Créé le", alias: "" },
                     { title: "Actions", alias: "" },
                 ]
             }

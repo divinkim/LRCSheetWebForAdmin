@@ -14,43 +14,47 @@ interface CellProps {
 
 export default function Cell({
   label,
-  action = null, // Valeur par défaut
+  action = null,
   error,
   icon,
   children,
 }: CellProps) {
   return (
     <div>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+          {label}
+        </span>
+        {action}
+      </div>
+
       <div
         className={`
-          group relative rounded-lg border bg-white transition
-          focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20
-          ${error ? "border-red-400" : "border-slate-300 hover:border-slate-400"}
+          group relative rounded-xl border bg-white shadow-sm
+          transition-all duration-200
+          focus-within:border-[#1D6FF2] focus-within:bg-white
+          focus-within:ring-4 focus-within:ring-[#1D6FF2]/10
+          ${
+            error
+              ? "border-rose-300 ring-2 ring-rose-100"
+              : "border-slate-200 hover:border-[#1D6FF2]/40"
+          }
         `}
       >
-        {/* En-tête de la cellule */}
-        <div className="flex items-center justify-between rounded-t-lg border-b border-slate-200 bg-slate-50 px-3 py-1.5">
-          <span className="text-xs font-semibold text-slate-600">{label}</span>
-          {action}
+        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+          <FontAwesomeIcon
+            icon={icon}
+            className="text-sm text-slate-400 transition-colors group-focus-within:text-[#1D6FF2]"
+          />
         </div>
 
-        {/* Zone de saisie */}
-        <div className="relative">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-            <FontAwesomeIcon
-              icon={icon}
-              className="text-sm text-slate-400 transition-colors group-focus-within:text-blue-600"
-            />
-          </div>
-          {children}
-        </div>
+        {children}
 
-        {/* Poignée de recopie */}
-        <span className="pointer-events-none absolute -bottom-1 -right-1 h-2 w-2 border border-white bg-blue-600 opacity-0 transition-opacity group-focus-within:opacity-100" />
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 rounded-full bg-gradient-to-r from-[#1D6FF2] to-[#38BDF8] transition-transform duration-300 group-focus-within:scale-x-100" />
       </div>
 
       {error && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-500">
+        <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-rose-500">
           <span className="font-bold">•</span>
           {error}
         </p>

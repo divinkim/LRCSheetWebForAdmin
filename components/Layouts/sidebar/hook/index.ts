@@ -343,14 +343,14 @@ export function SidebarHook() {
       {
         title: "📍 Localité",
         ItemLists: [
-          { title: "Ajouter un pays", href: "/dashboard/LOCALITY/new", icon: faGlobe, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Liste des pays", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Ajouter une ville", href: "/dashboard/LOCALITY/new", icon: faCity, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Liste des villes", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Ajouter un arrondissement", href: "/dashboard/LOCALITY/new", icon: faMapLocationDot, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Liste des arrondissements", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Ajouter un quartier", href: "/dashboard/LOCALITY/new", icon: faLocationDot, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-           { title: "Liste des quartiers", href: "/dashboard/LOCALITY/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter un pays", href: "/dashboard/LOCALITY/country/new", icon: faGlobe, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des pays", href: "/dashboard/LOCALITY/country/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter une ville", href: "/dashboard/LOCALITY/city/new", icon: faCity, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des villes", href: "/dashboard/LOCALITY/city/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter un arrondissement", href: "/dashboard/LOCALITY/district/new", icon: faMapLocationDot, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des arrondissements", href: "/dashboard/LOCALITY/district/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Ajouter un quartier", href: "/dashboard/LOCALITY/quarter/new", icon: faLocationDot, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Liste des quartiers", href: "/dashboard/LOCALITY/quarter/list", icon: faList, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
       {

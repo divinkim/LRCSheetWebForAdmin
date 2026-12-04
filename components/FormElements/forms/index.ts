@@ -14,7 +14,8 @@ import {
     faMapLocationDot,
     faFileSignature,
     faUser,
-    faFolder
+    faFolder,
+    faGlobe
 } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { title } from "process";
@@ -1095,15 +1096,16 @@ export const formElements = [
         addQuarter: {
 
             titleForm: "Formulaire d'enregistrement d'un quartier",
+            updateTitleForm: "Formulaire de modification d'un quartier",
             navigationLinks: [
                 {
                     title: "Ajouter un arrondissement",
-                    href: "/dashboard/OTHERS/quarter/new",
+                    href: "/dashboard/LOCALITY/district/new",
                     icon: faMap
                 },
                 {
                     title: "Ajouter une ville",
-                    href: "/dashboard/OTHERS/city/new",
+                    href: "/dashboard/LOCALITY/city/new",
                     icon: faMapLocationDot
                 },
             ],
@@ -1165,16 +1167,17 @@ export const formElements = [
             navigationLinks: [
                 {
                     title: "Ajouter un pays",
-                    href: "/dashboard/OTHERS/country/new",
+                    href: "/dashboard/LOCALITY/country/new",
                     icon: faMap
                 },
                 {
                     title: "Ajouter une ville",
-                    href: "/dashboard/OTHERS/city/new",
+                    href: "/dashboard/LOCALITY/city/new",
                     icon: faMapLocation
                 },
             ],
             titleForm: "Formulaire d'enregistrement d'un arrondissement",
+            updateTitleForm: "Formulaire de modification d'un arrondissement",
             inputs: [
                 // ---- Inputs classiques ----
                 {
@@ -1220,6 +1223,7 @@ export const formElements = [
         addCity: {
 
             titleForm: "Formulaire d'enregistrement d'une ville",
+            updateTitleForm: "Formulaire de modification d'une ville",
 
             inputs: [
                 // ---- Inputs classiques ----
@@ -1246,6 +1250,52 @@ export const formElements = [
                         status: true
                     },
                     alias: "CountryId"
+                },
+            ],
+        },
+
+        addCountry: {
+
+            titleForm: "Formulaire d'enregistrement d'un pays",
+            updateTitleForm: "Formulaire de modification d'un pays",
+
+            navigationLinks: [
+                {
+                    title: "Ajouter une ville",
+                    href: "/dashboard/LOCALITY/city/new",
+                    icon: faMapLocation
+                },
+                {
+                    title: "Ajouter un arrondissement",
+                    href: "/dashboard/LOCALITY/district/new",
+                    icon: faMapMarkedAlt
+                },
+                {
+                    title: "Ajouter un quartier",
+                    href: "/dashboard/LOCALITY/quarter/new",
+                    icon: faMapPin
+                },
+            ],
+
+            inputs: [
+                // ---- Inputs classiques ----
+                {
+                    label: "Nom du pays",
+                    placeholder: "Entrez un nom...",
+                    requireField: true,
+                    type: "text",
+                    selectedInput: false,
+                    textarea: false,
+                    alias: "name"
+                },
+                {
+                    label: "Code du pays",
+                    placeholder: "Entrez le code...",
+                    requireField: true,
+                    type: "text",
+                    selectedInput: false,
+                    textarea: false,
+                    alias: "code"
                 },
             ],
         },

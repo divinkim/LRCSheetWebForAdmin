@@ -565,7 +565,7 @@ export default function NotificationPage() {
                 {
                     isConfirmedReason: action,
                     usersId: [item.UserId],
-                    date: new Date(item.createdAt).toISOString(),
+                    dates: [new Date(item.createdAt).toISOString()],
                 }
             );
         } catch {

@@ -133,37 +133,22 @@ export default function HomePage() {
   }
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-clip bg-[#f3f6fa] px-3 py-5 text-slate-800 transition-colors duration-300 sm:px-5 sm:py-7 lg:px-8 dark:bg-[#091525] dark:text-slate-100">
-      {/* Décoration générale */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-40 right-0 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.07] blur-[110px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-0 top-[700px] h-[350px] w-[350px] rounded-full bg-[#FFAB02]/[0.035] blur-[100px]"
-      />
-
+    <main className="relative min-h-screen w-full overflow-x-clip bg-[#F5F7FA] px-3 py-5 text-slate-800 transition-colors duration-300 sm:px-5 sm:py-7 lg:px-8 dark:bg-[#091525] dark:text-slate-100">
       <div className="relative mx-auto w-full max-w-[1500px] min-w-0 space-y-8">
 
         {/* EN-TÊTE */}
         <section className="relative isolate overflow-hidden rounded-[26px] bg-[#10243E] shadow-[0_24px_60px_-25px_rgba(16,36,62,0.45)]">
-          {/* Décorations */}
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-24 -top-36 h-[430px] w-[430px] rounded-full border border-white/[0.07]"
+            className="pointer-events-none absolute inset-y-0 right-0 w-[38%] bg-[#16365a]"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-5 -top-20 h-[300px] w-[300px] rounded-full border border-white/[0.07]"
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/[0.08]"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -bottom-40 right-20 h-[350px] w-[350px] rounded-full bg-[#359ADE]/20 blur-[100px]"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-36 -left-24 h-[300px] w-[300px] rounded-full bg-[#FFAB02]/10 blur-[90px]"
+            className="pointer-events-none absolute -right-4 top-10 h-40 w-40 rounded-full border border-[#4DA3FF]/20"
           />
 
           <div className="relative grid min-w-0 gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:p-10">

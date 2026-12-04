@@ -16,36 +16,45 @@ import {
   faCheckCircle,
   faTimesCircle,
   faHourglassHalf,
-  faChevronLeft,
-  faChevronRight,
   faFilter,
+  faRotate,
+  faXmark,
+  faLandmark,
+  faShieldHalved,
+  faCalendarDays,
 } from "@fortawesome/free-solid-svg-icons";
 import { providers } from "@/index";
 import { EnterprisesResponseDto, Enterprise } from "@/types/global";
+import {
+  RH_PAGE,
+  RH_CONTAINER,
+  RH_CARD,
+  RH_SEARCH_BASE,
+  RH_SELECT_BASE,
+  RH_BTN_PRIMARY,
+  RH_BTN_SECONDARY,
+  RHHero,
+  RHAsideStat,
+  RHSectionTitle,
+  RHStatCard,
+  RHPill,
+  RHActionButton,
+  RHEmptyState,
+  RHPagination,
+  RH_SKELETON,
+  RH_TH,
+  RH_TD,
+  type RHTone,
+} from "@/app/dashboard/RH/_ui";
 
 // --- CONSTANTES D'AFFICHAGE ---
 const STATUS_CONFIG: Record<
   string,
-  { label: string; classes: string; icon: typeof faCheckCircle }
+  { label: string; tone: RHTone; icon: typeof faCheckCircle }
 > = {
-  ACTIVE: {
-    label: "Actif",
-    icon: faCheckCircle,
-    classes:
-      "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900",
-  },
-  WAITING: {
-    label: "En attente",
-    icon: faHourglassHalf,
-    classes:
-      "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900",
-  },
-  INACTIVE: {
-    label: "Inactif",
-    icon: faTimesCircle,
-    classes:
-      "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900",
-  },
+  ACTIVE: { label: "Actif", tone: "emerald", icon: faCheckCircle },
+  WAITING: { label: "En attente", tone: "amber", icon: faHourglassHalf },
+  INACTIVE: { label: "Inactif", tone: "rose", icon: faTimesCircle },
 };
 
 const FREQUENCY_LABELS: Record<string, string> = {
@@ -55,12 +64,10 @@ const FREQUENCY_LABELS: Record<string, string> = {
   ANNUAL: "Annuel",
 };
 
-const PLAN_CLASSES: Record<string, string> = {
-  STARTER:
-    "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
-  PREMIUM:
-    "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900",
-  PRO: "bg-violet-50 text-violet-600 border-violet-200 dark:bg-violet-950/40 dark:text-violet-400 dark:border-violet-900",
+const PLAN_TONES: Record<string, RHTone> = {
+  STARTER: "slate",
+  PREMIUM: "blue",
+  PRO: "orange",
 };
 
 const formatDate = (value?: string | null): string => {
@@ -82,24 +89,7 @@ const getDaysLeft = (value?: string | null): number | null => {
   return Math.ceil((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 };
 
-// Classes communes de padding des cellules
-const TH = "px-3 sm:px-4 py-4 whitespace-nowrap";
-const TD = "px-3 sm:px-4 py-4 align-middle";
-
-/**
- * Visibilité des colonnes.
- * Les breakpoints Tailwind se basent sur la largeur de l'ÉCRAN, pas sur celle
- * de la zone de contenu (qui est réduite par la sidebar). Les colonnes
- * secondaires n'apparaissent donc que sur de grands écrans, et le tableau
- * reste de toute façon défilable horizontalement dans son conteneur.
- */
-const COL = {
-  sector: "hidden 2xl:table-cell",
-  contact: "hidden 2xl:table-cell",
-  plan: "hidden md:table-cell",
-  price: "hidden xl:table-cell",
-  expiry: "hidden lg:table-cell",
-};
+const LIMIT = 8;
 
 export default function ListEnterprise() {
   const { data: session, status } = useSession();
@@ -119,7 +109,6 @@ export default function ListEnterprise() {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const itemsPerPage = 8;
 
   // Récupération et filtrage des entreprises selon le rôle
   const fetchEnterprises = async () => {
@@ -145,15 +134,15 @@ export default function ListEnterprise() {
 
       let filtered = [];
 
-      if (adminRole === "Super_Admin_Platform") {
+      if (adminRole === "SUPER_ADMIN_PLATFORM") {
         filtered = rawEnterprises;
-      } else if (adminRole === "Super_Admin_Enterprise") {
+      } else if (adminRole === "SUPER_ADMIN_ENTERPRISE") {
         filtered = rawEnterprises.filter(
           (emp) =>
             emp.MainEnterpriseId === mainEnterpriseId ||
             emp.id === mainEnterpriseId
         );
-      } else if (adminRole === "Enterprise_Admin") {
+      } else if (adminRole === "ENTERPRISE_ADMIN") {
         filtered = rawEnterprises.filter((emp) => emp.id === enterpriseId);
       }
 
@@ -180,11 +169,15 @@ export default function ListEnterprise() {
       text: "Cette action est irréversible et supprimera l'entreprise.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
+      confirmButtonColor: "#3d9ade",
       cancelButtonColor: "#64748b",
       confirmButtonText: "Oui, supprimer !",
       cancelButtonText: "Annuler",
       reverseButtons: true,
+      customClass: {
+        popup:
+          "dark:bg-[#101d32] dark:text-white rounded-2xl border dark:border-slate-700",
+      },
     });
 
     if (result.isConfirmed) {
@@ -220,383 +213,632 @@ export default function ListEnterprise() {
     });
   }, [enterprises, searchQuery, statusFilter]);
 
+  // Statistiques
+  const stats = useMemo(() => {
+    const active = enterprises.filter(
+      (ent) => ent.subscriptionStatus?.toUpperCase() === "ACTIVE"
+    ).length;
+    const waiting = enterprises.filter(
+      (ent) => ent.subscriptionStatus?.toUpperCase() === "WAITING"
+    ).length;
+    return { total: enterprises.length, active, waiting };
+  }, [enterprises]);
+
   // Pagination
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredEnterprises.length / itemsPerPage)
+    Math.ceil(filteredEnterprises.length / LIMIT)
   );
   const paginatedEnterprises = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredEnterprises.slice(start, start + itemsPerPage);
-  }, [filteredEnterprises, currentPage, itemsPerPage]);
+    const start = (currentPage - 1) * LIMIT;
+    return filteredEnterprises.slice(start, start + LIMIT);
+  }, [filteredEnterprises, currentPage]);
+
+  const firstItem =
+    filteredEnterprises.length === 0 ? 0 : (currentPage - 1) * LIMIT + 1;
+  const lastItem = Math.min(
+    currentPage * LIMIT,
+    filteredEnterprises.length
+  );
 
   // Si le filtre réduit le nombre de pages, on revient sur une page valide
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [currentPage, totalPages]);
 
+  const resetFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("ALL");
+    setCurrentPage(1);
+  };
+
   return (
-    // min-w-0 + max-w-full : empêche la page de s'élargir au-delà de la zone
-    // de contenu (cas d'un parent flex avec sidebar).
-    <div className="w-full max-w-full min-w-0 min-h-screen p-4 sm:p-6 lg:p-8 bg-slate-50/50 dark:bg-slate-950 transition-colors">
-      <main className="w-full min-w-0 max-w-7xl mx-auto space-y-6 font-sans">
-        {/* En-tête Principal */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-3">
-              <FontAwesomeIcon icon={faBuilding} className="text-blue-600" />
-              Gestion des Entreprises
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Gérez vos entreprises clientes, leurs abonnements et leurs
-              paramètres.
-            </p>
-          </div>
-
-          <Link
-            href="/dashboard/OTHERS/enterprise/new"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm rounded-xl shadow-sm transition-all shrink-0"
-          >
-            <FontAwesomeIcon icon={faPlus} />
-            <span>Nouvelle Entreprise</span>
-          </Link>
-        </div>
-
-        {/* Barre de Recherche & Filtres */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          {/* Recherche */}
-          <div className="relative w-full md:w-96 min-w-0">
-            <FontAwesomeIcon
-              icon={faSearch}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+    <main className={RH_PAGE}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+      />
+      <div className={RH_CONTAINER}>
+        {/* EN-TÊTE */}
+        <RHHero
+          label="Administration de la plateforme"
+          title="Gestion des entreprises"
+          description="Gérez vos entreprises clientes, leurs abonnements et leurs paramètres depuis un espace centralisé."
+          icon={faLandmark}
+          chips={[
+            { label: "Section OTHERS", icon: faBuilding, tone: "blue" },
+            { label: "Espace administrateur", icon: faShieldHalved, tone: "orange" },
+          ]}
+          aside={
+            <RHAsideStat
+              label="Entreprises"
+              value={stats.total}
+              caption="Entités enregistrées"
+              icon={faCalendarDays}
+              loading={isLoading}
             />
-            <input
-              type="text"
-              placeholder="Rechercher par nom, secteur, ville..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 dark:text-slate-200"
+          }
+        />
+
+        {/* STATISTIQUES */}
+        <section className="space-y-4">
+          <RHSectionTitle
+            eyebrow="Vue d'ensemble"
+            title="Statistiques des entreprises"
+            subtitle="Suivi global des entités et de leurs abonnements."
+            tone="orange"
+          />
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <RHStatCard
+              label="Total entreprises"
+              value={stats.total}
+              icon={faBuilding}
+              tone="blue"
+              loading={isLoading}
+              caption="Entités enregistrées"
+            />
+            <RHStatCard
+              label="Abonnements actifs"
+              value={stats.active}
+              icon={faCheckCircle}
+              tone="emerald"
+              loading={isLoading}
+              caption="Entreprises opérationnelles"
+            />
+            <RHStatCard
+              label="En attente"
+              value={stats.waiting}
+              icon={faHourglassHalf}
+              tone="amber"
+              loading={isLoading}
+              caption="Abonnements à valider"
             />
           </div>
+        </section>
 
-          {/* Filtre Statut */}
-          <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-xl text-sm w-full md:w-auto">
-            <FontAwesomeIcon
-              icon={faFilter}
-              className="text-slate-400 text-xs"
-            />
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="bg-transparent focus:outline-none text-slate-700 dark:text-slate-200 font-medium cursor-pointer w-full md:w-auto"
-            >
-              <option value="ALL">Tous les statuts</option>
-              <option value="ACTIVE">Actif</option>
-              <option value="WAITING">En attente</option>
-              <option value="INACTIVE">Inactif</option>
-            </select>
-          </div>
-        </div>
+        {/* LISTE */}
+        <section className="min-w-0 space-y-4">
+          <RHSectionTitle
+            eyebrow="Répertoire des entreprises"
+            title="Liste des entreprises"
+            subtitle="Consultez et gérez les entreprises clientes de la plateforme."
+            aside={
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {filteredEnterprises.length} résultat(s)
+              </div>
+            }
+          />
 
-        {/* DATA TABLE */}
-        <div className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="w-full min-w-0 overflow-hidden">
-            <table className="w-full table-fixed text-left text-sm text-slate-600 dark:text-slate-300">
-              <colgroup>
-                <col className="w-[28%]" />
-                <col className="w-[14%] hidden 2xl:table-column" />
-                <col className="w-[18%] hidden 2xl:table-column" />
-                <col className="w-[16%] hidden md:table-column" />
-                <col className="w-[12%] hidden xl:table-column" />
-                <col className="w-[14%] hidden lg:table-column" />
-                <col className="w-[16%]" />
-                <col className="w-[16%]" />
-              </colgroup>
-
-              <thead className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
-                <tr>
-                  <th className="px-2 py-4 sm:px-4">Entreprise</th>
-                  <th className={`${TH} ${COL.sector}`}>Secteur</th>
-                  <th className={`${TH} ${COL.contact}`}>Contact</th>
-                  <th className={`${TH} ${COL.plan}`}>Abonnement</th>
-                  <th className={`${TH} ${COL.price}`}>Prix</th>
-                  <th className={`${TH} ${COL.expiry}`}>Expiration</th>
-                  <th className="px-2 py-4 text-center sm:px-4">Statut</th>
-                  <th className="px-2 py-4 text-center sm:px-4">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                {isLoading ? (
-                  Array.from({ length: itemsPerPage }).map((_, idx) => (
-                    <tr key={idx} className="animate-pulse">
-                      <td className="px-2 py-4 sm:px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-10 w-10 shrink-0 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
-                            <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
-                          </div>
-                        </div>
-                      </td>
-                      <td className={`${TD} ${COL.sector}`} />
-                      <td className={`${TD} ${COL.contact}`} />
-                      <td className={`${TD} ${COL.plan}`} />
-                      <td className={`${TD} ${COL.price}`} />
-                      <td className={`${TD} ${COL.expiry}`} />
-                      <td className={`${TD} text-center`} />
-                      <td className={`${TD} text-center`} />
-                    </tr>
-                  ))
-                ) : paginatedEnterprises.length > 0 ? (
-                  paginatedEnterprises.map((enterprise) => {
-                    const statusKey = enterprise.subscriptionStatus?.toUpperCase() ?? "";
-                    const statusCfg = STATUS_CONFIG[statusKey] ?? STATUS_CONFIG.INACTIVE;
-
-                    const planKey = enterprise.subscriptionType?.toUpperCase() ?? "";
-                    const planClasses = PLAN_CLASSES[planKey] ?? PLAN_CLASSES.STARTER;
-
-                    const frequencyLabel =
-                      FREQUENCY_LABELS[enterprise.paymentFrequency?.toUpperCase() ?? ""] ??
-                      enterprise.paymentFrequency ??
-                      "-";
-
-                    const rawPrice = Number(
-                      (enterprise as any)?.SubscriptionType?.price
-                    );
-
-                    const priceLabel =
-                      Number.isFinite(rawPrice) && rawPrice > 0
-                        ? `${rawPrice.toLocaleString("fr-FR")} XAF`
-                        : "-";
-
-                    const daysLeft = getDaysLeft(
-                      String(enterprise.subscriptionExpiresAt)
-                    );
-
-                    const isExpired = daysLeft !== null && daysLeft < 0;
-                    const isExpiringSoon =
-                      daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
-
-                    return (
-                      <tr
-                        key={enterprise.id}
-                        className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
-                      >
-                        {/* Entreprise */}
-                        <td className="px-2 py-4 sm:px-4">
-                          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800 sm:h-10 sm:w-10">
-                              <img
-                                src={
-                                  enterprise.logo
-                                    ? `${providers.ImageUrl}/${enterprise.logo}`
-                                    : "/images/company-placeholder.png"
-                                }
-                                alt={enterprise.name || "Logo"}
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <div
-                                className="break-words font-semibold text-slate-900 dark:text-slate-100 [overflow-wrap:anywhere]"
-                                title={enterprise.name}
-                              >
-                                {enterprise.name}
-                              </div>
-
-                              <p
-                                className="break-words text-xs font-medium text-slate-400 [overflow-wrap:anywhere]"
-                                title={enterprise.legalForm || ""}
-                              >
-                                {enterprise.legalForm || "N/A"}
-                                {enterprise.City?.name
-                                  ? ` • ${enterprise.City.name}`
-                                  : ""}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Secteur */}
-                        <td
-                          className={`${TD} ${COL.sector} max-w-0`}
-                          title={enterprise.activityDomain}
-                        >
-                          <span className="block break-words font-medium text-slate-700 dark:text-slate-300 [overflow-wrap:anywhere]">
-                            {enterprise.activityDomain || "-"}
-                          </span>
-                        </td>
-
-                        {/* Contact */}
-                        <td className={`${TD} ${COL.contact} max-w-0`}>
-                          <div className="flex min-w-0 flex-col gap-1">
-                            <span
-                              className="break-all font-medium text-slate-800 dark:text-slate-200"
-                              title={enterprise.email}
-                            >
-                              {enterprise.email || "-"}
-                            </span>
-                            <span className="break-words text-xs text-slate-400">
-                              {enterprise.phone || "-"}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Abonnement */}
-                        <td className={`${TD} ${COL.plan} max-w-0`}>
-                          <div className="flex min-w-0 flex-col items-start gap-1">
-                            <span
-                              className={`max-w-full break-words rounded-md border px-2 py-1 text-xs font-bold [overflow-wrap:anywhere] ${planClasses}`}
-                            >
-                              {enterprise?.SubscribeType?.title || "-"}
-                            </span>
-
-                            <span className="break-words text-xs font-medium text-slate-400">
-                              {frequencyLabel}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Prix */}
-                        <td className={`${TD} ${COL.price}`}>
-                          <span className="break-words font-semibold text-slate-800 dark:text-slate-200">
-                            {priceLabel}
-                          </span>
-                        </td>
-
-                        {/* Expiration */}
-                        <td className={`${TD} ${COL.expiry}`}>
-                          <div className="flex min-w-0 flex-col gap-1">
-                            <span
-                              className={`break-words text-sm font-medium ${isExpired
-                                  ? "text-rose-600 dark:text-rose-400"
-                                  : isExpiringSoon
-                                    ? "text-amber-600 dark:text-amber-400"
-                                    : "text-slate-700 dark:text-slate-300"
-                                }`}
-                            >
-                              {formatDate(String(enterprise.subscriptionExpiresAt))}
-                            </span>
-
-                            {daysLeft !== null && (
-                              <span className="break-words text-xs text-slate-400">
-                                {isExpired
-                                  ? `Expiré depuis ${Math.abs(daysLeft)} j`
-                                  : daysLeft === 0
-                                    ? "Expire aujourd'hui"
-                                    : `Dans ${daysLeft} j`}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Statut */}
-                        <td className={`${TD} text-center`}>
-                          <span
-                            className={`inline-flex max-w-full items-center justify-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${statusCfg.classes}`}
-                          >
-                            <FontAwesomeIcon
-                              icon={statusCfg.icon}
-                              className="shrink-0"
-                            />
-                            <span className="break-words">
-                              {statusCfg.label}
-                            </span>
-                          </span>
-                        </td>
-
-                        {/* Actions */}
-                        <td className="px-1 py-4 sm:px-2">
-                          <div className="flex flex-wrap items-center justify-center gap-0.5">
-                            <Link
-                              href={`/dashboard/OTHERS/enterprise/view/${enterprise.id}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-slate-800"
-                              title="Voir"
-                            >
-                              <FontAwesomeIcon icon={faEye} />
-                            </Link>
-
-                            <Link
-                              href={`/dashboard/OTHERS/enterprise/edit/${enterprise.id}`}
-                              className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800"
-                              title="Modifier"
-                            >
-                              <FontAwesomeIcon icon={faPen} />
-                            </Link>
-
-                            {adminRole === "Super_Admin_Platform" && (
-                              <button
-                                onClick={() => handleDelete(enterprise.id)}
-                                className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
-                                title="Supprimer"
-                              >
-                                <FontAwesomeIcon icon={faTrash} />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={8}
-                      className="px-6 py-12 text-center text-slate-500 dark:text-slate-400"
+          {/* Barre d'outils */}
+          <div className={`${RH_CARD} min-w-0 p-3 sm:p-4`}>
+            <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row">
+                {/* Recherche */}
+                <div className="relative min-w-0 flex-1">
+                  <FontAwesomeIcon
+                    icon={faSearch}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Rechercher par nom, secteur, ville..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className={RH_SEARCH_BASE}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setCurrentPage(1);
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"
+                      title="Effacer la recherche"
                     >
-                      Aucune entreprise trouvée.
-                    </td>
-                  </tr>
+                      <FontAwesomeIcon icon={faXmark} />
+                    </button>
+                  )}
+                </div>
+
+                {/* Filtre statut */}
+                <div className="relative w-full sm:w-[210px] sm:shrink-0">
+                  <FontAwesomeIcon
+                    icon={faFilter}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-[#359ADE]"
+                  />
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => {
+                      setStatusFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className={RH_SELECT_BASE}
+                  >
+                    <option value="ALL">Tous les statuts</option>
+                    <option value="ACTIVE">Actifs uniquement</option>
+                    <option value="WAITING">En attente</option>
+                    <option value="INACTIVE">Inactifs uniquement</option>
+                  </select>
+                </div>
+
+                {(searchQuery || statusFilter !== "ALL") && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:hover:bg-rose-500/10"
+                  >
+                    <FontAwesomeIcon icon={faRotate} />
+                    Réinitialiser
+                  </button>
                 )}
-              </tbody>
-            </table>
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-2 sm:flex-row xl:shrink-0">
+                <Link
+                  href="/dashboard/OTHERS/enterprise/new"
+                  className={RH_BTN_PRIMARY}
+                >
+                  <FontAwesomeIcon icon={faPlus} />
+                  Nouvelle Entreprise
+                </Link>
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* PAGINATION */}
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200/80 dark:border-slate-800 pt-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Page{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
-              {currentPage}
-            </strong>{" "}
-            sur{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
-              {totalPages}
-            </strong>
-          </p>
+          {/* VERSION MOBILE : CARTES */}
+          <div className="grid min-w-0 grid-cols-1 gap-3 md:hidden">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className={`${RH_CARD} animate-pulse p-4`}>
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-xl bg-slate-200 dark:bg-white/[0.07]" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3 w-2/3 rounded bg-slate-200 dark:bg-white/[0.07]" />
+                      <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-white/[0.07]" />
+                    </div>
+                  </div>
+                  <div className="mt-4 h-10 rounded-lg bg-slate-200 dark:bg-white/[0.07]" />
+                </div>
+              ))
+            ) : paginatedEnterprises.length > 0 ? (
+              paginatedEnterprises.map((enterprise) => {
+                const statusKey = enterprise.subscriptionStatus?.toUpperCase() ?? "";
+                const statusCfg = STATUS_CONFIG[statusKey] ?? STATUS_CONFIG.INACTIVE;
+                const planKey = enterprise.subscriptionType?.toUpperCase() ?? "";
+                const planTone = PLAN_TONES[planKey] ?? PLAN_TONES.STARTER;
+                const frequencyLabel =
+                  FREQUENCY_LABELS[enterprise.paymentFrequency?.toUpperCase() ?? ""] ??
+                  enterprise.paymentFrequency ??
+                  "-";
+                const daysLeft = getDaysLeft(String(enterprise.subscriptionExpiresAt));
 
+                return (
+                  <article key={enterprise.id} className={`${RH_CARD} min-w-0 overflow-hidden p-4`}>
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-white/5">
+                          <img
+                            src={
+                              enterprise.logo
+                                ? `${providers.ImageUrl}/${enterprise.logo}`
+                                : "/images/company-placeholder.png"
+                            }
+                            alt={enterprise.name || "Logo"}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {enterprise.name}
+                          </h3>
+                          <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                            {enterprise.email || "Adresse email non renseignée"}
+                          </p>
+                          <p className="mt-1 truncate text-[11px] text-slate-400">
+                            {enterprise.activityDomain || "Secteur non renseigné"}
+                          </p>
+                        </div>
+                      </div>
+                      <RHPill tone={statusCfg.tone} dot>
+                        {statusCfg.label}
+                      </RHPill>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/[0.035]">
+                      <div className="min-w-0">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          Abonnement
+                        </p>
+                        <p className="mt-1 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          {enterprise?.SubscribeType?.title || "-"}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          Fréquence
+                        </p>
+                        <p className="mt-1 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          {frequencyLabel}
+                        </p>
+                      </div>
+                      <div className="col-span-2 min-w-0 border-t border-slate-200 pt-3 dark:border-white/10">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          Expiration
+                        </p>
+                        <p className="mt-1 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          {formatDate(String(enterprise.subscriptionExpiresAt))}
+                          {daysLeft !== null && (
+                            <span className="ml-2 font-medium text-slate-400">
+                              {daysLeft < 0
+                                ? `(expiré depuis ${Math.abs(daysLeft)} j)`
+                                : daysLeft === 0
+                                  ? "(aujourd'hui)"
+                                  : `(dans ${daysLeft} j)`}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-white/[0.07]">
+                      <RHPill tone={planTone}>{enterprise?.SubscribeType?.title || "Formule"}</RHPill>
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href={`/dashboard/OTHERS/enterprise/view/${enterprise.id}`}
+                          title="Voir"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#359ADE] transition-all duration-200 hover:bg-[#359ADE]/10"
+                        >
+                          <FontAwesomeIcon icon={faEye} className="text-sm" />
+                        </Link>
+                        <Link
+                          href={`/dashboard/OTHERS/enterprise/edit/${enterprise.id}`}
+                          title="Modifier"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl text-amber-500 transition-all duration-200 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                        >
+                          <FontAwesomeIcon icon={faPen} className="text-sm" />
+                        </Link>
+                        {adminRole === "SUPER_ADMIN_PLATFORM" && (
+                          <RHActionButton
+                            icon={faTrash}
+                            title="Supprimer"
+                            tone="rose"
+                            onClick={() => handleDelete(enterprise.id)}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <div className={`${RH_CARD} px-5 py-12 text-center`}>
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE]">
+                  <FontAwesomeIcon icon={faBuilding} className="text-xl" />
+                </div>
+                <p className="mt-4 text-sm font-bold text-slate-800 dark:text-white">
+                  Aucune entreprise trouvée
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Modifiez vos critères de recherche ou vos filtres.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* VERSION ORDINATEUR : TABLEAU */}
+          <div className={`${RH_CARD} hidden min-w-0 overflow-hidden md:block`}>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 dark:border-white/[0.07] dark:bg-[#101d32]">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                  Répertoire des entreprises
+                </h3>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Informations, abonnements et statut des entités
+                </p>
+              </div>
+              <span className="rounded-lg bg-[#359ADE]/10 px-3 py-1.5 text-[10px] font-bold text-[#359ADE]">
+                {filteredEnterprises.length} résultat(s)
+              </span>
+            </div>
+
+            <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-[1050px] table-fixed text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.07] dark:bg-white/[0.025]">
+                  <tr>
+                    <th className={`${RH_TH} w-[24%] pl-5`}>Entreprise</th>
+                    <th className={`${RH_TH} w-[14%]`}>Secteur</th>
+                    <th className={`${RH_TH} w-[18%]`}>Contact</th>
+                    <th className={`${RH_TH} w-[14%]`}>Abonnement</th>
+                    <th className={`${RH_TH} w-[10%]`}>Prix</th>
+                    <th className={`${RH_TH} w-[12%]`}>Expiration</th>
+                    <th className={`${RH_TH} w-[9%]`}>Statut</th>
+                    <th className={`${RH_TH} w-[125px] pr-5 text-right`}>Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                  {isLoading ? (
+                    Array.from({ length: LIMIT }).map((_, index) => (
+                      <tr key={index} className="animate-pulse">
+                        <td className="px-4 py-4 pl-5">
+                          <div className="flex items-center gap-3">
+                            <div className={RH_SKELETON + " h-10 w-10 shrink-0"} />
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <div className="h-3 w-2/3 rounded bg-slate-200 dark:bg-white/[0.07]" />
+                              <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-white/[0.07]" />
+                            </div>
+                          </div>
+                        </td>
+                        {Array.from({ length: 7 }).map((_, i) => (
+                          <td key={i} className="px-4 py-4">
+                            <div className="h-4 w-16 rounded bg-slate-200 dark:bg-white/[0.07]" />
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  ) : paginatedEnterprises.length > 0 ? (
+                    paginatedEnterprises.map((enterprise) => {
+                      const statusKey = enterprise.subscriptionStatus?.toUpperCase() ?? "";
+                      const statusCfg = STATUS_CONFIG[statusKey] ?? STATUS_CONFIG.INACTIVE;
+
+                      const planKey = enterprise.subscriptionType?.toUpperCase() ?? "";
+                      const planTone = PLAN_TONES[planKey] ?? PLAN_TONES.STARTER;
+
+                      const frequencyLabel =
+                        FREQUENCY_LABELS[enterprise.paymentFrequency?.toUpperCase() ?? ""] ??
+                        enterprise.paymentFrequency ??
+                        "-";
+
+                      const rawPrice = Number(
+                        (enterprise as any)?.SubscriptionType?.price
+                      );
+                      const priceLabel =
+                        Number.isFinite(rawPrice) && rawPrice > 0
+                          ? `${rawPrice.toLocaleString("fr-FR")} XAF`
+                          : "-";
+
+                      const daysLeft = getDaysLeft(
+                        String(enterprise.subscriptionExpiresAt)
+                      );
+                      const isExpired = daysLeft !== null && daysLeft < 0;
+                      const isExpiringSoon =
+                        daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
+
+                      return (
+                        <tr
+                          key={enterprise.id}
+                          className="group transition-colors hover:bg-[#359ADE]/[0.035] dark:hover:bg-[#359ADE]/[0.05]"
+                        >
+                          {/* Entreprise */}
+                          <td className="min-w-0 px-4 py-4 pl-5">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-white/5">
+                                <img
+                                  src={
+                                    enterprise.logo
+                                      ? `${providers.ImageUrl}/${enterprise.logo}`
+                                      : "/images/company-placeholder.png"
+                                  }
+                                  alt={enterprise.name || "Logo"}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  title={enterprise.name}
+                                  className="truncate text-xs font-bold text-slate-800 dark:text-slate-100"
+                                >
+                                  {enterprise.name}
+                                </p>
+                                <p
+                                  title={enterprise.legalForm || ""}
+                                  className="mt-1 truncate text-[11px] text-slate-400"
+                                >
+                                  {enterprise.legalForm || "N/A"}
+                                  {enterprise.City?.name
+                                    ? ` • ${enterprise.City.name}`
+                                    : ""}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Secteur */}
+                          <td
+                            className={`${RH_TD} truncate text-xs font-medium text-slate-600 dark:text-slate-300`}
+                            title={enterprise.activityDomain}
+                          >
+                            {enterprise.activityDomain || "-"}
+                          </td>
+
+                          {/* Contact */}
+                          <td className={`${RH_TD} min-w-0`}>
+                            <div className="flex min-w-0 flex-col gap-1">
+                              <span
+                                className="truncate text-xs font-medium text-slate-600 dark:text-slate-300"
+                                title={enterprise.email}
+                              >
+                                {enterprise.email || "-"}
+                              </span>
+                              <span className="truncate text-[11px] text-slate-400">
+                                {enterprise.phone || "-"}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Abonnement */}
+                          <td className={`${RH_TD} min-w-0`}>
+                            <div className="flex min-w-0 flex-col items-start gap-1.5">
+                              <RHPill tone={planTone}>
+                                {enterprise?.SubscribeType?.title || "-"}
+                              </RHPill>
+                              <span className="truncate text-[11px] font-medium text-slate-400">
+                                {frequencyLabel}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Prix */}
+                          <td className="truncate px-4 py-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            {priceLabel}
+                          </td>
+
+                          {/* Expiration */}
+                          <td className={RH_TD}>
+                            <div className="flex min-w-0 flex-col gap-1">
+                              <span
+                                className={`truncate text-xs font-medium ${
+                                  isExpired
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : isExpiringSoon
+                                      ? "text-amber-600 dark:text-amber-400"
+                                      : "text-slate-700 dark:text-slate-300"
+                                }`}
+                              >
+                                {formatDate(String(enterprise.subscriptionExpiresAt))}
+                              </span>
+                              {daysLeft !== null && (
+                                <span className="truncate text-[11px] text-slate-400">
+                                  {isExpired
+                                    ? `Expiré depuis ${Math.abs(daysLeft)} j`
+                                    : daysLeft === 0
+                                      ? "Expire aujourd'hui"
+                                      : `Dans ${daysLeft} j`}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Statut */}
+                          <td className="px-4 py-3.5">
+                            <RHPill tone={statusCfg.tone} dot>
+                              {statusCfg.label}
+                            </RHPill>
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-4 py-3.5 pr-5">
+                            <div className="flex items-center justify-end gap-1">
+                              <Link
+                                href={`/dashboard/OTHERS/enterprise/view/${enterprise.id}`}
+                                title="Voir"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl text-[#359ADE] transition-all duration-200 hover:bg-[#359ADE]/10"
+                              >
+                                <FontAwesomeIcon icon={faEye} className="text-sm" />
+                              </Link>
+                              <Link
+                                href={`/dashboard/OTHERS/enterprise/edit/${enterprise.id}`}
+                                title="Modifier"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl text-amber-500 transition-all duration-200 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                              >
+                                <FontAwesomeIcon icon={faPen} className="text-sm" />
+                              </Link>
+                              {adminRole === "SUPER_ADMIN_PLATFORM" && (
+                                <RHActionButton
+                                  icon={faTrash}
+                                  title="Supprimer"
+                                  tone="rose"
+                                  onClick={() => handleDelete(enterprise.id)}
+                                />
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <RHEmptyState
+                      icon={faBuilding}
+                      title="Aucune entreprise trouvée"
+                      description="Aucun résultat ne correspond à vos critères de recherche."
+                      colSpan={8}
+                    />
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {!isLoading && filteredEnterprises.length > 0 && (
+              <RHPagination
+                page={currentPage}
+                maxPage={totalPages}
+                total={filteredEnterprises.length}
+                from={firstItem}
+                to={lastItem}
+                onPageChange={setCurrentPage}
+              />
+            )}
+          </div>
+
+          {/* Pagination mobile */}
+          {!isLoading && filteredEnterprises.length > 0 && (
+            <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.07] dark:bg-[#101d32] md:hidden">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {firstItem}–{lastItem} sur {filteredEnterprises.length} entreprise(s)
+              </p>
+              <div className="flex w-full items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className={`${RH_BTN_SECONDARY} flex-1`}
+                >
+                  Précédent
+                </button>
+                <span className="whitespace-nowrap text-xs font-bold text-slate-700 dark:text-slate-200">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                  className={`${RH_BTN_SECONDARY} flex-1`}
+                >
+                  Suivant
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* PIED DE PAGE */}
+        <footer className="flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 py-5 text-[10px] text-slate-400 sm:flex-row dark:border-white/[0.07]">
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="inline-flex items-center gap-2 px-3 py-2 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <FontAwesomeIcon icon={faChevronLeft} className="text-xs" />
-              Précédent
-            </button>
-
-            <button
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-              }
-              disabled={currentPage === totalPages}
-              className="inline-flex items-center gap-2 px-3 py-2 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              Suivant
-              <FontAwesomeIcon icon={faChevronRight} className="text-xs" />
-            </button>
+            <span className="h-2 w-2 rounded-full bg-[#359ADE]" />
+            <span className="font-semibold tracking-wide">
+              LRCSheet Management System
+            </span>
           </div>
-        </div>
-      </main>
-    </div>
+          <span>Gestion des entreprises</span>
+        </footer>
+      </div>
+    </main>
   );
 }

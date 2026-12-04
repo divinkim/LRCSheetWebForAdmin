@@ -24,35 +24,29 @@ import {
   faRepeat,
   faTag,
   faCreditCard,
+  faLandmark,
 } from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { providers } from "@/index";
 import { Enterprise, EnterpriseResponseDto } from "@/types/global";
+import {
+  RH_PAGE,
+  RH_CONTAINER,
+  RH_CARD,
+  RHPill,
+  type RHTone,
+} from "@/app/dashboard/RH/_ui";
 
 // ==========================================
 // Constantes d'affichage (abonnement)
 // ==========================================
 const STATUS_CONFIG: Record<
   string,
-  { label: string; classes: string; icon: typeof faCheckCircle }
+  { label: string; tone: RHTone; icon: IconDefinition }
 > = {
-  ACTIVE: {
-    label: "Actif",
-    icon: faCheckCircle,
-    classes:
-      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-  },
-  WAITING: {
-    label: "En attente",
-    icon: faHourglassHalf,
-    classes:
-      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  },
-  INACTIVE: {
-    label: "Inactif",
-    icon: faTimesCircle,
-    classes:
-      "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-  },
+  ACTIVE: { label: "Actif", tone: "emerald", icon: faCheckCircle },
+  WAITING: { label: "En attente", tone: "amber", icon: faHourglassHalf },
+  INACTIVE: { label: "Inactif", tone: "rose", icon: faTimesCircle },
 };
 
 const FREQUENCY_LABELS: Record<string, string> = {
@@ -93,119 +87,90 @@ const getDaysLeft = (value: DateInput): number | null => {
 };
 
 const formatPrice = (value: unknown): string => {
-  if (!value) return "—"
+  if (!value) return "—";
   const price = Number(value);
   return `${price.toLocaleString("fr-FR")} XAF`;
 };
+
 // ==========================================
-// Composant Skeleton (Pendant le chargement)
+// Sous-composants
 // ==========================================
-function EnterpriseSkeleton() {
+function SectionTitle({
+  icon,
+  title,
+  description,
+}: {
+  icon: IconDefinition;
+  title: string;
+  description?: string;
+}) {
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 font-sans animate-pulse">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Titre Skeleton */}
-        <div className="h-7 w-64 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
-
-        {/* Bannière Profil Supérieure Skeleton */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="w-20 h-20 rounded-2xl bg-slate-200 dark:bg-slate-800 shrink-0"></div>
-            <div className="space-y-2.5">
-              <div className="h-7 w-52 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="h-4 w-40 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="h-4 w-44 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-28 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-            <div className="h-10 w-24 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-          </div>
-        </div>
-
-        {/* Grille Principale Skeleton */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Colonne Gauche (2/3) */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Informations Générales Skeleton */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
-              <div className="h-5 w-48 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="space-y-2">
-                <div className="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
-                <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="space-y-2">
-                    <div className="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                    <div className="h-5 w-36 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Tolérances Skeleton */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
-              <div className="h-5 w-56 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[...Array(2)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2"
-                  >
-                    <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                    <div className="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                    <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Localisation Skeleton */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-              <div className="h-5 w-60 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2"
-                  >
-                    <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                    <div className="h-5 w-24 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Colonne Droite (1/3) */}
-          <div className="space-y-6">
-            {/* Abonnement Skeleton */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-              <div className="h-5 w-44 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="space-y-3">
-                {[...Array(6)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-12 w-full bg-slate-200 dark:bg-slate-800 rounded-xl"
-                  ></div>
-                ))}
-              </div>
-            </div>
-
-            {/* Registre Skeleton */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-              <div className="h-5 w-40 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-              <div className="space-y-3">
-                <div className="h-14 w-full bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-                <div className="h-14 w-full bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="flex items-start gap-3 border-b border-slate-200/80 pb-4 dark:border-white/[0.07]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+        <FontAwesomeIcon icon={icon} className="text-sm" />
       </div>
-    </main>
+      <div className="min-w-0">
+        <h3 className="font-bold text-slate-900 dark:text-white">{title}</h3>
+        {description && (
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {description}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InfoItem({
+  label,
+  value,
+  icon,
+  accent = false,
+}: {
+  label: string;
+  value?: string | number | null;
+  icon?: IconDefinition;
+  accent?: boolean;
+}) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        {label}
+      </p>
+      <div className="flex min-w-0 items-center gap-2">
+        {icon && (
+          <FontAwesomeIcon
+            icon={icon}
+            className="shrink-0 text-xs text-slate-400"
+          />
+        )}
+        <p
+          className={`min-w-0 break-words text-sm font-semibold ${
+            accent
+              ? "text-[#359ADE] dark:text-[#8ccfff]"
+              : "text-slate-700 dark:text-slate-200"
+          }`}
+        >
+          {value || "—"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function DetailCard({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`${RH_CARD} min-w-0 p-5 transition-shadow duration-200 hover:shadow-md sm:p-6 ${className}`}
+    >
+      {children}
+    </section>
   );
 }
 
@@ -239,7 +204,22 @@ export default function ViewEnterprise() {
   }, []);
 
   if (isLoading) {
-    return <EnterpriseSkeleton />;
+    return (
+      <main className={`${RH_PAGE} flex min-h-screen items-center justify-center`}>
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative flex h-14 w-14 items-center justify-center">
+            <div className="absolute inset-0 animate-spin rounded-full border-[3px] border-slate-200 border-t-[#359ADE] dark:border-white/10 dark:border-t-[#359ADE]" />
+            <FontAwesomeIcon icon={faBuilding} className="text-lg text-[#359ADE]" />
+          </div>
+          <div className="text-center">
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+              Chargement de la fiche
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Veuillez patienter...</p>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   // --- Données d'abonnement calculées ---
@@ -253,9 +233,7 @@ export default function ViewEnterprise() {
 
   const frequencyKey = enterprise?.paymentFrequency?.toUpperCase() ?? "";
   const frequencyLabel =
-    FREQUENCY_LABELS[frequencyKey] ??
-    enterprise?.paymentFrequency ??
-    "Non définie";
+    FREQUENCY_LABELS[frequencyKey] ?? enterprise?.paymentFrequency ?? "Non définie";
 
   const paymentModeLabel = enterprise?.paymentMode
     ? PAYMENT_MODE_LABELS[enterprise.paymentMode] ?? enterprise.paymentMode
@@ -266,141 +244,180 @@ export default function ViewEnterprise() {
   const isExpiringSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
 
   const expirationClasses = isExpired
-    ? "bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400"
+    ? "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
     : isExpiringSoon
-      ? "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400"
-      : "bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200";
+      ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+      : "border-slate-200 bg-slate-50/80 text-slate-800 dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-slate-200";
+
+  const logo = enterprise?.logo
+    ? `${providers.ImageUrl}/${enterprise.logo}`
+    : null;
 
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4 sm:p-6 lg:p-8 font-sans transition-colors duration-200">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Titre */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Fiche de l'entreprise : {enterprise?.name || "Non disponible"}
+    <main className={RH_PAGE}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+      />
+      <div className={RH_CONTAINER}>
+        {/* Fil d'Ariane + titre */}
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400">
+              <span>Section OTHERS</span>
+              <span>/</span>
+              <span className="text-[#359ADE] dark:text-[#8ccfff]">Entreprises</span>
+              <span>/</span>
+              <span className="text-slate-500 dark:text-slate-400">Fiche</span>
+            </div>
+            <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#359ADE] dark:text-[#8ccfff]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#359ADE]" />
+              Gestion des entreprises
+            </p>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Fiche de l'entreprise<span className="text-[#FFAB02]">.</span>
             </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Consultez les informations générales, l'abonnement et les coordonnées.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:border-[#359ADE]/40 hover:bg-[#359ADE]/5 hover:text-[#359ADE] dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-[#359ADE]/10 dark:hover:text-[#8ccfff]"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} />
+            Retour
+          </button>
         </div>
 
-        {/* Bannière Profil Supérieure */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors">
-          <div className="flex items-center gap-5 min-w-0">
-            {/* Logo de l'entreprise */}
-            <div className="relative w-20 h-20 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-              {enterprise?.logo ? (
-                <img
-                  src={`${providers.ImageUrl}/${enterprise.logo}`}
-                  alt={enterprise.name}
-                  className="w-full h-full object-contain p-2"
-                />
-              ) : (
-                <FontAwesomeIcon
-                  icon={faBuilding}
-                  className="text-3xl text-slate-400 dark:text-slate-500"
-                />
-              )}
-            </div>
+        {/* Bannière profil */}
+        <section className="relative isolate min-w-0 overflow-hidden rounded-[24px] bg-[#10243E] shadow-[0_20px_55px_-25px_rgba(16,36,62,0.45)]">
+          <div aria-hidden className="pointer-events-none absolute -right-20 -top-32 h-[350px] w-[350px] rounded-full border border-white/[0.07]" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-36 right-24 h-72 w-72 rounded-full bg-[#359ADE]/20 blur-[90px]" />
+          <div aria-hidden className="pointer-events-none absolute -left-24 -bottom-40 h-72 w-72 rounded-full bg-[#FFAB02]/10 blur-[80px]" />
 
-            <div className="min-w-0">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-wide break-words">
-                {enterprise?.name || "Nom non spécifié"}
-              </h2>
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-0.5 flex items-center gap-2">
-                <FontAwesomeIcon
-                  icon={faBriefcase}
-                  className="text-slate-400 dark:text-slate-500"
-                />
-                {enterprise?.activityDomain || "Secteur d'activité non renseigné"}
-              </p>
-              <p className="text-sm font-semibold text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-1.5">
-                <FontAwesomeIcon
-                  icon={faFileContract}
-                  className="text-slate-400 dark:text-slate-500"
-                />
-                Forme juridique : {enterprise?.legalForm || "Non précisée"}
-              </p>
-            </div>
-          </div>
-
-          {/* Boutons d'action */}
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/dashboard/OTHERS/enterprise/edit/${enterprise?.id}`}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition-all shadow-md shadow-amber-500/20 active:scale-95"
-            >
-              <FontAwesomeIcon icon={faPen} />
-              <span>Modifier</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm transition-all border border-slate-200 dark:border-slate-700"
-            >
-              <FontAwesomeIcon icon={faArrowLeft} />
-              <span>Retour</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Grille principale */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Colonne Gauche (2/3) */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Carte Informations Générales & Contacts */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-6 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <FontAwesomeIcon
-                  icon={faBuilding}
-                  className="text-blue-600 dark:text-blue-500 text-sm"
-                />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Informations Générales
-                </h3>
+          <div className="relative flex min-w-0 flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:p-8">
+            <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-white/20 bg-white/10 p-1 shadow-xl sm:h-24 sm:w-24">
+                {logo ? (
+                  <img
+                    src={logo}
+                    alt={enterprise?.name || "Logo"}
+                    className="h-full w-full rounded-xl bg-white object-contain p-1.5"
+                  />
+                ) : (
+                  <FontAwesomeIcon
+                    icon={faBuilding}
+                    className="text-3xl text-white/70"
+                  />
+                )}
               </div>
 
-              <div className="space-y-4 text-sm">
-                <div>
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="break-words text-xl font-extrabold tracking-tight text-white sm:text-2xl lg:text-3xl">
+                    {enterprise?.name || "Nom non spécifié"}
+                  </h2>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
+                      statusKey === "ACTIVE"
+                        ? "border-emerald-300/20 bg-emerald-400/15 text-emerald-300"
+                        : statusKey === "WAITING"
+                          ? "border-amber-300/20 bg-amber-400/15 text-amber-300"
+                          : "border-rose-300/20 bg-rose-400/15 text-rose-300"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        statusKey === "ACTIVE"
+                          ? "bg-emerald-400"
+                          : statusKey === "WAITING"
+                            ? "bg-amber-400"
+                            : "bg-rose-400"
+                      }`}
+                    />
+                    {statusCfg.label}
+                  </span>
+                </div>
+
+                <p className="mt-1 flex items-center gap-2 text-sm font-medium text-slate-300">
+                  <FontAwesomeIcon icon={faBriefcase} className="text-[#FFAB02]" />
+                  {enterprise?.activityDomain || "Secteur d'activité non renseigné"}
+                </p>
+
+                <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-300">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <FontAwesomeIcon icon={faFileContract} className="text-[#8ccfff]" />
+                    <span className="break-words">
+                      {enterprise?.legalForm || "Forme juridique non précisée"}
+                    </span>
+                  </span>
+                  {enterprise?.email && (
+                    <span className="flex min-w-0 items-center gap-2">
+                      <FontAwesomeIcon icon={faEnvelope} className="text-[#8ccfff]" />
+                      <span className="break-all">{enterprise.email}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Link
+                href={`/dashboard/OTHERS/enterprise/edit/${enterprise?.id}`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FFAB02] px-5 py-3 text-sm font-extrabold text-[#10243E] shadow-lg shadow-black/10 transition hover:bg-[#ffc044] active:scale-[0.98]"
+              >
+                <FontAwesomeIcon icon={faPen} />
+                Modifier
+              </Link>
+            </div>
+          </div>
+          <div className="flex h-1 w-full">
+            <div className="w-1/3 bg-[#359ADE]" />
+            <div className="w-1/3 bg-[#FFAB02]" />
+            <div className="w-1/3 bg-[#359ADE]/40" />
+          </div>
+        </section>
+
+        {/* Grille principale */}
+        <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-3">
+          {/* Colonne gauche */}
+          <div className="min-w-0 space-y-5 xl:col-span-2">
+            <DetailCard>
+              <SectionTitle
+                icon={faBuilding}
+                title="Informations générales"
+                description="Présentation et coordonnées de l'entreprise"
+              />
+
+              <div className="space-y-5 pt-5">
+                <div className="rounded-xl border border-[#359ADE]/15 bg-[#359ADE]/[0.045] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#359ADE] dark:text-[#8ccfff]">
                     Description
                   </p>
-                  <p className="text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {enterprise?.description ||
                       "Aucune description renseignée pour cette entreprise."}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Téléphone
-                    </p>
-                    <p className="font-semibold text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-2">
-                      <FontAwesomeIcon
-                        icon={faPhone}
-                        className="text-slate-400 dark:text-slate-500"
-                      />
-                      {enterprise?.phone || "—"}
-                    </p>
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      E-mail
-                    </p>
-                    <p className="font-semibold text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-2 break-all">
-                      <FontAwesomeIcon
-                        icon={faEnvelope}
-                        className="text-slate-400 dark:text-slate-500"
-                      />
-                      {enterprise?.email || "—"}
-                    </p>
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Site Web
+                <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+                  <InfoItem
+                    label="Téléphone"
+                    value={enterprise?.phone}
+                    icon={faPhone}
+                    accent
+                  />
+                  <InfoItem
+                    label="Adresse e-mail"
+                    value={enterprise?.email}
+                    icon={faEnvelope}
+                    accent
+                  />
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      Site web
                     </p>
                     {enterprise?.website ? (
                       <a
@@ -411,61 +428,45 @@ export default function ViewEnterprise() {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="font-semibold text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-2 hover:underline break-all"
+                        className="flex min-w-0 items-center gap-2 break-all text-sm font-semibold text-[#359ADE] hover:underline dark:text-[#8ccfff]"
                       >
-                        <FontAwesomeIcon
-                          icon={faGlobe}
-                          className="text-slate-400 dark:text-slate-500"
-                        />
+                        <FontAwesomeIcon icon={faGlobe} className="shrink-0 text-xs text-slate-400" />
                         {enterprise.website}
                       </a>
                     ) : (
-                      <p className="font-medium text-slate-800 dark:text-slate-200 mt-1">
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                         —
                       </p>
                     )}
                   </div>
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Adresse
-                    </p>
-                    <p className="font-medium text-slate-800 dark:text-slate-200 mt-1 flex items-center gap-2">
-                      <FontAwesomeIcon
-                        icon={faMapMarkerAlt}
-                        className="text-slate-400 dark:text-slate-500"
-                      />
-                      {enterprise?.address || "Non communiquée"}
-                    </p>
-                  </div>
+                  <InfoItem
+                    label="Adresse"
+                    value={enterprise?.address || "Non communiquée"}
+                    icon={faMapMarkerAlt}
+                  />
                 </div>
               </div>
-            </div>
+            </DetailCard>
 
-            {/* Carte Règles de Tolérance & Règlements */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-6 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <FontAwesomeIcon
-                  icon={faClock}
-                  className="text-blue-600 dark:text-blue-500 text-sm"
-                />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Tolérances & Retenues Horaire
-                </h3>
-              </div>
+            <DetailCard>
+              <SectionTitle
+                icon={faClock}
+                title="Tolérances & retenues horaires"
+                description="Règles de retard et déductions applicables"
+              />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase">
-                    <FontAwesomeIcon icon={faClock} className="text-slate-400" />{" "}
+              <div className="grid min-w-0 grid-cols-1 gap-4 pt-5 sm:grid-cols-2">
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+                    <FontAwesomeIcon icon={faClock} />
+                  </div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Temps de tolérance
                   </p>
-                  <p className="font-bold text-slate-800 dark:text-slate-100 text-base">
-                    {enterprise?.toleranceTime
-                      ? `${enterprise.toleranceTime} min`
-                      : "0 min"}
+                  <p className="mt-1 text-lg font-extrabold text-slate-800 dark:text-white">
+                    {enterprise?.toleranceTime ? `${enterprise.toleranceTime} min` : "0 min"}
                   </p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Max :{" "}
                     {enterprise?.maxToleranceTime
                       ? `${enterprise.maxToleranceTime} min`
@@ -473,20 +474,19 @@ export default function ViewEnterprise() {
                   </p>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase">
-                    <FontAwesomeIcon
-                      icon={faPercentage}
-                      className="text-slate-400"
-                    />{" "}
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+                    <FontAwesomeIcon icon={faPercentage} />
+                  </div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Déduction horaire
                   </p>
-                  <p className="font-bold text-slate-800 dark:text-slate-100 text-base">
+                  <p className="mt-1 text-lg font-extrabold text-slate-800 dark:text-white">
                     {enterprise?.pourcentageOfHourlyDeduction
                       ? `${enterprise.pourcentageOfHourlyDeduction} %`
                       : "0 %"}
                   </p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Max :{" "}
                     {enterprise?.maxPourcentageOfHourlyDeduction
                       ? `${enterprise.maxPourcentageOfHourlyDeduction} %`
@@ -494,207 +494,172 @@ export default function ViewEnterprise() {
                   </p>
                 </div>
               </div>
-            </div>
+            </DetailCard>
 
-            {/* Carte Localisation Géographique */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <FontAwesomeIcon
-                  icon={faMapMarkerAlt}
-                  className="text-blue-600 dark:text-blue-500 text-sm"
-                />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Localisation & Coordonnées GPS
-                </h3>
+            <DetailCard>
+              <SectionTitle
+                icon={faMapMarkerAlt}
+                title="Localisation & coordonnées GPS"
+                description="Situation géographique de l'entreprise"
+              />
+
+              <div className="grid min-w-0 grid-cols-1 gap-3 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { label: "Pays", value: enterprise?.Country?.name, icon: faGlobe },
+                  { label: "Ville", value: enterprise?.City?.name, icon: faCity },
+                  { label: "Latitude", value: enterprise?.latitude, icon: faCompass },
+                  { label: "Longitude", value: enterprise?.longitude, icon: faCompass },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-[#359ADE]/30 dark:border-white/[0.07] dark:bg-white/[0.03]"
+                  >
+                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+                      <FontAwesomeIcon icon={item.icon} />
+                    </div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      {item.label}
+                    </p>
+                    <p className="mt-1 break-all text-sm font-bold text-slate-800 dark:text-slate-200">
+                      {item.value || "Non renseigné"}
+                    </p>
+                  </div>
+                ))}
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon icon={faGlobe} className="text-slate-400" />{" "}
-                    Pays
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    {enterprise?.Country?.name || "—"}
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon icon={faCity} className="text-slate-400" />{" "}
-                    Ville
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    {enterprise?.City?.name || "—"}
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon
-                      icon={faCompass}
-                      className="text-slate-400"
-                    />{" "}
-                    Latitude
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200 break-all">
-                    {enterprise?.latitude || "—"}
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                    <FontAwesomeIcon
-                      icon={faCompass}
-                      className="text-slate-400"
-                    />{" "}
-                    Longitude
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200 break-all">
-                    {enterprise?.longitude || "—"}
-                  </p>
-                </div>
-              </div>
-            </div>
+            </DetailCard>
           </div>
 
-          {/* Colonne Droite (1/3) */}
-          <div className="space-y-6">
-            {/* Carte Abonnement & Statut */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <FontAwesomeIcon
-                  icon={faCheckCircle}
-                  className="text-blue-600 dark:text-blue-500 text-sm"
-                />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Statut de l'abonnement
-                </h3>
-              </div>
+          {/* Colonne droite */}
+          <aside className="min-w-0 space-y-5">
+            <DetailCard>
+              <SectionTitle
+                icon={faLandmark}
+                title="Statut de l'abonnement"
+                description="Formule et échéances de paiement"
+              />
 
-              <div className="space-y-3 text-sm">
-                {/* Statut */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-400 font-medium">
+              <div className="space-y-3 pt-5">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     Statut
                   </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border whitespace-nowrap ${statusCfg.classes}`}
-                  >
-                    <FontAwesomeIcon icon={statusCfg.icon} className="text-xs" />
+                  <RHPill tone={statusCfg.tone} dot>
                     {statusCfg.label}
-                  </span>
+                  </RHPill>
                 </div>
 
-                {/* Formule */}
-                <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-between gap-3">
-                  <span className="text-sm text-blue-700 dark:text-blue-300 font-semibold">
-                    Formule d'abonnement
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#359ADE]/20 bg-[#359ADE]/[0.06] p-3.5">
+                  <span className="text-xs font-semibold text-[#359ADE] dark:text-[#8ccfff]">
+                    Formule
                   </span>
-                  <span className="text-base font-extrabold text-blue-600 dark:text-blue-400 text-right">
+                  <span className="min-w-0 break-words text-right text-sm font-extrabold text-[#359ADE] dark:text-[#8ccfff]">
                     {planLabel}
                   </span>
                 </div>
 
-                {/* Prix */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-400 font-medium flex items-center gap-2">
-                    <FontAwesomeIcon icon={faTag} className="text-slate-400 text-xs" />
-                    Prix
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+                      <FontAwesomeIcon icon={faTag} />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Prix
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-right text-xs font-extrabold text-slate-800 dark:text-white">
                     {priceLabel}
                   </span>
                 </div>
 
-                {/* Fréquence de paiement */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-400 font-medium flex items-center gap-2">
-                    <FontAwesomeIcon
-                      icon={faRepeat}
-                      className="text-slate-400 text-xs"
-                    />
-                    Fréquence
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+                      <FontAwesomeIcon icon={faRepeat} />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Fréquence
+                    </span>
+                  </div>
+                  <span className="text-right text-xs font-extrabold text-slate-800 dark:text-white">
                     {frequencyLabel}
                   </span>
                 </div>
 
-                {/* Mode de paiement */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-600 dark:text-slate-400 font-medium flex items-center gap-2">
-                    <FontAwesomeIcon
-                      icon={faCreditCard}
-                      className="text-slate-400 text-xs"
-                    />
-                    Mode de paiement
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#359ADE]/10 text-[#359ADE] ring-1 ring-[#359ADE]/20 dark:text-[#8ccfff]">
+                      <FontAwesomeIcon icon={faCreditCard} />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Mode de paiement
+                    </span>
+                  </div>
+                  <span className="text-right text-xs font-extrabold text-slate-800 dark:text-white">
                     {paymentModeLabel}
                   </span>
                 </div>
 
-                {/* Date d'expiration */}
-                <div className={`p-3 rounded-xl border ${expirationClasses}`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium flex items-center gap-2 opacity-80">
-                      <FontAwesomeIcon
-                        icon={faCalendarAlt}
-                        className="text-xs"
-                      />
+                <div className={`rounded-xl border p-3.5 ${expirationClasses}`}>
+                  <div className="flex min-w-0 items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 text-xs font-semibold opacity-80">
+                      <FontAwesomeIcon icon={faCalendarAlt} className="text-xs" />
                       Date d'expiration
                     </span>
-                    <span className="font-semibold text-right">
+                    <span className="text-right text-xs font-extrabold">
                       {formatDate(enterprise?.subscriptionExpiresAt)}
                     </span>
                   </div>
                   {daysLeft !== null && (
-                    <p className="text-xs mt-1.5 text-right opacity-80">
+                    <p className="mt-1.5 text-right text-[11px] opacity-80">
                       {isExpired
-                        ? `Expiré depuis ${Math.abs(daysLeft)} jour${Math.abs(daysLeft) > 1 ? "s" : ""}`
+                        ? `Expiré depuis ${Math.abs(daysLeft)} jour(s)`
                         : daysLeft === 0
                           ? "Expire aujourd'hui"
-                          : `Expire dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""}`}
+                          : `Expire dans ${daysLeft} jour(s)`}
                     </p>
                   )}
                 </div>
               </div>
-            </div>
+            </DetailCard>
 
-            {/* Carte Identifiants Légal & Administratifs */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <FontAwesomeIcon
-                  icon={faFileContract}
-                  className="text-blue-600 dark:text-blue-500 text-sm"
-                />
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  Registre & Fiscalité
-                </h3>
-              </div>
+            <DetailCard>
+              <SectionTitle
+                icon={faFileContract}
+                title="Registre & fiscalité"
+                description="Identifiants légaux et administratifs"
+              />
 
-              <div className="space-y-3 text-sm">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
+              <div className="space-y-3 pt-5">
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     N° RCCM
                   </p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200 break-all">
+                  <p className="mt-1 break-all text-sm font-bold text-slate-800 dark:text-slate-200">
                     {enterprise?.rccm || "Non renseigné"}
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
-                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     N° NUI
                   </p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200 break-all">
+                  <p className="mt-1 break-all text-sm font-bold text-slate-800 dark:text-slate-200">
                     {enterprise?.nui || "Non renseigné"}
                   </p>
                 </div>
               </div>
-            </div>
-          </div>
+            </DetailCard>
+          </aside>
+        </div>
+
+        {/* Pied de page */}
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 py-4 text-center dark:border-white/[0.07] sm:flex-row sm:text-left">
+          <p className="text-xs text-slate-400">Fiche entreprise · Section OTHERS</p>
+          <p className="text-xs font-semibold text-slate-400">
+            LRCSheet
+            <span className="mx-1.5 text-[#FFAB02]">•</span>
+            Gestion des entreprises
+          </p>
         </div>
       </div>
     </main>

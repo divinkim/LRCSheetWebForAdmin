@@ -103,13 +103,14 @@ function SubmitButton({ loading, loadingText, label, icon, disabled }: SubmitBut
       disabled={loading || disabled}
       className="
         group flex w-full items-center justify-center gap-3
-        rounded-lg bg-blue-600 px-5 py-3.5
-        text-sm font-bold text-white
-        shadow-lg shadow-blue-600/20
+        rounded-xl bg-gradient-to-r from-[#2F8BFF] via-[#1D6FF2] to-[#0B4FD8]
+        px-5 py-3.5 text-sm font-bold text-white
+        shadow-[0_16px_36px_-14px_rgba(29,111,242,0.85)]
         transition-all duration-300
-        hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/25
-        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600
-        active:scale-[0.99]
+        hover:-translate-y-0.5 hover:brightness-110
+        hover:shadow-[0_20px_44px_-16px_rgba(29,111,242,0.95)]
+        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D6FF2]
+        active:translate-y-0
         disabled:cursor-not-allowed disabled:opacity-60
       "
     >
@@ -262,7 +263,7 @@ export default function ResetPassword({ r, onBack }: ResetPasswordProps): JSX.El
           <FontAwesomeIcon icon={faCircleCheck} className="text-2xl text-emerald-500" />
         </div>
 
-        <h2 className="text-3xl font-extrabold tracking-tight text-amber-500 sm:text-[2rem]">
+        <h2 className="text-3xl font-extrabold tracking-tight text-[#071A33] sm:text-[2rem]">
           Mot de passe réinitialisé
         </h2>
 
@@ -273,7 +274,7 @@ export default function ResetPassword({ r, onBack }: ResetPasswordProps): JSX.El
         <button
           type="button"
           onClick={onBack}
-          className="mt-8 flex w-full items-center justify-center gap-3 rounded-lg bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#2F8BFF] via-[#1D6FF2] to-[#0B4FD8] px-5 py-3.5 text-sm font-bold text-white shadow-[0_16px_36px_-14px_rgba(29,111,242,0.85)] transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D6FF2]"
         >
           Retour à la connexion
         </button>
@@ -304,12 +305,12 @@ export default function ResetPassword({ r, onBack }: ResetPasswordProps): JSX.El
     <div>
       {/* En-tête */}
       <div className="mb-6">
-        <span className="mb-4 inline-flex items-center gap-2 rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+        <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#1D6FF2]/15 bg-[#1D6FF2]/10 px-2.5 py-1 text-xs font-semibold text-[#0B4FD8]">
           <FontAwesomeIcon icon={faShieldHalved} className="text-[11px]" />
           Espace sécurisé
         </span>
 
-        <h2 className="text-3xl font-extrabold tracking-tight text-amber-500 sm:text-[2rem]">
+        <h2 className="text-3xl font-extrabold tracking-tight text-[#071A33] sm:text-[2rem]">
           Réinitialiser le mot de passe
         </h2>
 
@@ -325,7 +326,7 @@ export default function ResetPassword({ r, onBack }: ResetPasswordProps): JSX.El
             <div
               key={s}
               className={`h-1 flex-1 rounded-full transition-colors duration-500 ${
-                i <= stepIndex ? "bg-blue-600" : "bg-slate-200"
+                i <= stepIndex ? "bg-[#1D6FF2]" : "bg-slate-200"
               }`}
             />
           ))}
@@ -396,7 +397,7 @@ export default function ResetPassword({ r, onBack }: ResetPasswordProps): JSX.El
               type="button"
               onClick={r.resend}
               disabled={r.cooldown > 0 || r.loading}
-              className="font-semibold text-blue-600 transition hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:text-slate-400"
+              className="font-semibold text-[#1D6FF2] transition hover:text-[#0B4FD8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D6FF2] disabled:cursor-not-allowed disabled:text-slate-400"
             >
               {r.cooldown > 0
                 ? `Renvoyer le code dans ${r.cooldown} s`

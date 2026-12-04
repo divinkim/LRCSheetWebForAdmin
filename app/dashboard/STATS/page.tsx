@@ -33,11 +33,10 @@ import {
 ========================================================= */
 
 const THEME = {
-  primary: "#1e3a8a",
-  primarySoft: "#3b5fc4",
-  accent: "#c9a24b", // or
-  grid: "#e7eaf0",
-  axis: "#8a94a6",
+  primary: "#1D6FF2",
+  accent: "#FFAB02",
+  grid: "#E6ECF3",
+  axis: "#7A8798",
 };
 
 const SERIF = "'Fraunces', 'Playfair Display', Georgia, serif";
@@ -67,9 +66,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload || !payload.length) return null;
 
   return (
-    <div className="min-w-[180px] rounded-xl border border-white/10 bg-[#0b1530]/95 p-3.5 shadow-2xl shadow-black/30 backdrop-blur-xl">
+    <div className="min-w-[180px] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl shadow-slate-900/10 dark:border-white/10 dark:bg-[#10243E]">
       {label && (
-        <p className="mb-2 text-[11px] font-semibold text-white/90">
+        <p className="mb-2 text-[11px] font-semibold text-slate-900 dark:text-white">
           {label}
         </p>
       )}
@@ -84,12 +83,12 @@ const CustomTooltip = ({ active, payload, label }: any) => {
                   backgroundColor: item.color || item.fill || THEME.accent,
                 }}
               />
-              <span className="text-[10px] font-medium text-white/60">
+              <span className="text-[10px] font-medium text-slate-500 dark:text-white/60">
                 {item.name}
               </span>
             </div>
 
-            <span className="text-[10px] font-bold text-white">
+            <span className="text-[10px] font-bold text-slate-900 dark:text-white">
               {typeof item.value === "number"
                 ? formatMoney(item.value)
                 : item.value}
@@ -122,8 +121,7 @@ const CardHeader = ({
   <div className="flex items-center justify-between gap-3 px-6 pt-6">
     <div className="flex items-center gap-3.5">
       <div
-        className="flex h-10 w-10 items-center justify-center rounded-full text-[#c9a24b] ring-1 ring-[#c9a24b]/30"
-        style={{ background: "rgba(201,162,75,0.08)" }}
+        className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D6FF2]/10 text-[#1D6FF2] ring-1 ring-[#1D6FF2]/15"
       >
         <FontAwesomeIcon icon={icon} className="text-sm" />
       </div>
@@ -211,10 +209,10 @@ export default function GetAnnualGain() {
               key={month.month}
               type="button"
               onClick={() => setSelectedMonthIndex(index)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a24b] ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FF2] ${
                 active
-                  ? "bg-[#0b1530] text-white shadow-md dark:bg-[#c9a24b] dark:text-[#0b1530]"
-                  : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  ? "bg-[#1D6FF2] text-white shadow-md shadow-[#1D6FF2]/20"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
               }`}
             >
               {month.month}
@@ -228,18 +226,8 @@ export default function GetAnnualGain() {
       =================================================== */}
 
       <section
-        className="relative overflow-hidden rounded-3xl p-6 text-white shadow-[0_24px_60px_-20px_rgba(11,21,48,0.55)] sm:p-9"
-        style={{
-          background:
-            "radial-gradient(120% 140% at 0% 0%, #1b2f66 0%, #0b1530 55%, #070e20 100%)",
-        }}
-      >
-        {/* halo doré */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
-          style={{ background: THEME.accent }}
-        />
+        className="relative overflow-hidden rounded-3xl bg-[#10243E] p-6 text-white shadow-[0_24px_60px_-20px_rgba(11,21,48,0.45)] sm:p-9">
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[34%] bg-[#16365a]" />
 
         <div className="relative grid gap-8 lg:grid-cols-12 lg:items-end">
           {/* Chiffre principal */}
@@ -253,7 +241,7 @@ export default function GetAnnualGain() {
               style={{ fontFamily: SERIF }}
             >
               {selectedValue.toLocaleString("fr-FR")}
-              <span className="ml-2 text-lg font-normal text-[#c9a24b] sm:text-2xl">
+              <span className="ml-2 text-lg font-normal text-[#7DD3FC] sm:text-2xl">
                 FCFA
               </span>
             </p>
@@ -268,7 +256,7 @@ export default function GetAnnualGain() {
                   className="h-full rounded-full"
                   style={{
                     width: `${usedPercent}%`,
-                    background: `linear-gradient(90deg, ${THEME.primarySoft}, ${THEME.accent})`,
+                    backgroundColor: THEME.accent,
                   }}
                 />
               </div>
@@ -277,31 +265,31 @@ export default function GetAnnualGain() {
 
           {/* Indicateurs */}
           <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-3 lg:col-span-6">
-            <div className="bg-[#0b1530]/80 p-5">
+            <div className="bg-[#0d1d34] p-5">
               <dt className="text-xs text-white/55">Plafond annuel</dt>
               <dd className="mt-1.5 text-base font-semibold">
                 {formatMoney(YEARLY_LIMIT)}
               </dd>
             </div>
 
-            <div className="bg-[#0b1530]/80 p-5">
+            <div className="bg-[#0d1d34] p-5">
               <dt className="text-xs text-white/55">Cumul annuel</dt>
               <dd className="mt-1.5 text-base font-semibold">
                 {formatMoney(yearlySum)}
               </dd>
-              <p className="mt-1 text-[11px] text-[#c9a24b]">
+              <p className="mt-1 text-[11px] text-[#7DD3FC]">
                 {yearlyPercent}% du plafond
               </p>
             </div>
 
-            <div className="bg-[#0b1530]/80 p-5">
+            <div className="bg-[#0d1d34] p-5">
               <dt className="text-xs text-white/55">Évolution des déductions</dt>
               <dd className="mt-1.5 flex items-center gap-2 text-base font-semibold">
                 <FontAwesomeIcon
                   icon={
                     deductionEvolution > 0 ? faArrowTrendUp : faArrowTrendDown
                   }
-                  className="text-xs text-[#c9a24b]"
+                  className="text-xs text-[#FFAB02]"
                 />
                 {deductionEvolution}%
               </dd>
@@ -332,7 +320,7 @@ export default function GetAnnualGain() {
               >
                 <defs>
                   <linearGradient id="gainGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={THEME.primarySoft} />
+                    <stop offset="0%" stopColor="#4DA3FF" />
                     <stop offset="100%" stopColor={THEME.primary} />
                   </linearGradient>
                 </defs>
@@ -356,7 +344,7 @@ export default function GetAnnualGain() {
                 />
                 <Tooltip
                   content={<CustomTooltip />}
-                  cursor={{ fill: "rgba(201,162,75,0.08)" }}
+                  cursor={{ fill: "rgba(29,111,242,0.06)" }}
                 />
                 <Bar
                   dataKey="solde"

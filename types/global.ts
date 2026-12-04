@@ -236,6 +236,10 @@ export type Country = {
     updatedAt: string;
 };
 
+export type CountryDto = {
+    name: string;
+    code: string;
+};
 
 export type District = {
     id: number;
