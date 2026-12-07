@@ -13,9 +13,6 @@ interface MonthData {
     [key: string]: unknown;
 }
 
-import { faBreadSlice } from "@fortawesome/free-solid-svg-icons";
-import Swal from "sweetalert2";
-
 export const validateFields = (input: string | undefined) => {
     if (input === "" || input === undefined) {
         return false
@@ -90,6 +87,11 @@ function navigateBetweenMonths(array: MonthData[], monthIndice: number) {
 // }
 
 const daysOfWeek = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+export const REQUIRED_ADMIN_ROLES = ["SUPER_ADMIN_PLATFORM",
+    "SUPER_ADMIN_ENTERPRISE",
+    "ENTERPRISE_ADMIN"
+];
 
 function reduceLengthOfText(text: string, maxLength: number) {
     if (typeof (text) !== "undefined") {

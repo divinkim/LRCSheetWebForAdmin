@@ -40,8 +40,7 @@ import {
   RH_BTN_PRIMARY,
   RH_BTN_SECONDARY,
 } from "@/app/dashboard/ADMIN/_ui";
-
-const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Enterprise_Admin"];
+import { REQUIRED_ADMIN_ROLES } from "@/index";
 
 export default function DepartmentsList() {
   const router = useRouter();
@@ -87,12 +86,15 @@ export default function DepartmentsList() {
 
         let filtered: DepartmentPost[] = [];
 
-        if (adminRole === "Super_Admin_Platform") {
+        if (adminRole === REQUIRED_ADMIN_ROLES[0]) {
           filtered = rawDepartments;
-        } else if (adminRole === "Enterprise_Admin" || adminRole === "Super_Admin_Enterprise") {
-          // Filtrage par EnterpriseId si nécessaire selon votre logique métier
+        } else if (adminRole === REQUIRED_ADMIN_ROLES[1]) {
           filtered = rawDepartments.filter(
-            (dept) => dept.EnterpriseId === enterpriseId || adminRole === "Super_Admin_Enterprise"
+            (dept) => dept.EnterpriseId === mainEnterpriseId
+          );
+        } else {
+          filtered = rawDepartments.filter(
+            (dept) => dept.EnterpriseId === enterpriseId
           );
         }
 

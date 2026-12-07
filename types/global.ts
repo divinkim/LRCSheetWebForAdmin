@@ -549,6 +549,11 @@ export type ContractTypesResponseDto = {
     data: ContractType[]
 }
 
+export type ContractTypeResponseDto = {
+    message: string,
+    data: ContractType
+}
+
 export interface Contract {
     id: number;
     startDate: string | null;

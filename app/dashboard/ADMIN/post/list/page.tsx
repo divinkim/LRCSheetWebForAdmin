@@ -43,8 +43,7 @@ import {
   RH_BTN_PRIMARY,
   RH_BTN_SECONDARY,
 } from "@/app/dashboard/ADMIN/_ui";
-
-const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Enterprise_Admin"];
+import { REQUIRED_ADMIN_ROLES } from "@/index";
 
 export default function postsList() {
   const router = useRouter();
@@ -87,13 +86,13 @@ export default function postsList() {
 
         let filtered: Post[] = [];
 
-        if (adminRole === "Super_Admin_Platform") {
+        if (REQUIRED_ADMIN_ROLES[0] === adminRole) {
           filtered = rawUsers;
-        } else if (adminRole === "Super_Admin_Enterprise") {
+        } else if (REQUIRED_ADMIN_ROLES[1] === adminRole) {
           filtered = rawUsers.filter(
             (u) => u.Enterprise?.MainEnterpriseId === mainEnterpriseId
           );
-        } else if (adminRole === "Enterprise_Admin") {
+        } else if (REQUIRED_ADMIN_ROLES[2] === adminRole) {
           filtered = rawUsers.filter(
             (u) => u.EnterpriseId === enterpriseId
           );

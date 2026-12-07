@@ -8,7 +8,7 @@ import { ThemeToggleSwitch } from "./theme-toggle";
 import { UserInfo } from "./user-info";
 import { ImageUrl, providers } from "@/index";
 import { useSession } from "next-auth/react";
-
+import { REQUIRED_ADMIN_ROLES } from "@/index";
 type User = {
   image: string | null;
   fullName: string | null;
@@ -16,14 +16,16 @@ type User = {
 
 function getGreeting() {
   const hour = new Date().getHours();
+  const month = new Date().getMonth();
+  if (month === 11) return "🎉 Bonnes fêtes de fin d'année"
   if (hour < 12) return "☀️ Bonjour";
   if (hour < 18) return "🌤️ Bon après-midi";
   return "🌙 Bonsoir";
 }
 
 function getAdminRole(adminRole: string): string {
-  if (adminRole === "SUPER_ADMIN_PLATFORM") return "Super Administrateur LRCSheet";
-  if (adminRole === "SUPER_ADMIN_ENTERPRISE") return "Super Administrateur";
+  if (adminRole === REQUIRED_ADMIN_ROLES[0]) return "Super Administrateur LRCSheet";
+  if (adminRole === REQUIRED_ADMIN_ROLES[1]) return "Super Administrateur";
   return "Administrateur"
 }
 

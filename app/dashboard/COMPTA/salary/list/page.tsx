@@ -7,25 +7,42 @@ import { useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faSearch,
-  faChevronLeft,
-  faChevronRight,
   faTrashAlt,
   faPen,
   faMoneyBillWave,
   faFileDownload,
+  faPlus,
+  faReceipt,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 
-import { providers } from "@/index";
+import { providers, REQUIRED_ADMIN_ROLES } from "@/index";
 import { useToast } from "@/components/toast";
 import { SalariesResponseDto, Salary } from "@/types/global";
+import {
+  RHHero,
+  RHAsideStat,
+  RHSectionTitle,
+  RHStatCard,
+  RHEmptyState,
+  RHPagination,
+  RHActionButton,
+  RH_PAGE,
+  RH_CONTAINER,
+  RH_CARD,
+  RH_SEARCH_BASE,
+  RH_TABLE,
+  RH_TABLE_HEAD,
+  RH_TH,
+  RH_TABLE_ROW,
+  RH_TD,
+  RH_SKELETON,
+  RH_BTN_PRIMARY,
+  RH_BTN_SECONDARY,
+} from "@/app/dashboard/ADMIN/_ui";
 
-const REQUIRED_ADMIN_ROLES = ["Super_Admin_Platform", "Super_Admin_Enterprise", "Enterprise_Admin"];
-
-// Modifiez la devise selon votre contexte
 const CURRENCY = "FCFA";
 
-// Les montants arrivent sous forme de string : on les convertit pour l'affichage
 const formatAmount = (value: string | number | null | undefined) => {
   if (value === null || value === undefined || value === "") return "-";
   const num = Number(value);
@@ -42,19 +59,16 @@ export default function SalariesList() {
 
   const limit = 8;
 
-  // Données de session
   const user = session?.user as any;
   const adminRole = user?.adminRole ?? "";
   const enterpriseId = Number(user?.EnterpriseId || 0);
   const hasAdminAccess = REQUIRED_ADMIN_ROLES.includes(adminRole);
 
-  // États locaux
   const [salariesList, setSalariesList] = useState<Salary[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  // Récupération des salaires
   useEffect(() => {
     async function fetchSalaries() {
       if (status === "loading") return;
@@ -71,14 +85,20 @@ export default function SalariesList() {
 
       try {
         setLoading(true);
-        const response = await providers.API.getAll<SalariesResponseDto>(providers.APIUrl, "salaries", null);
-        const rawSalaries: Salary[] = response.data;
+        const response = await providers.API.getAll<SalariesResponseDto>(
+          providers.APIUrl,
+          "salaries",
+          null
+        );
+        const rawSalaries: Salary[] = response.data || [];
 
         let filtered: Salary[] = [];
 
-        if (adminRole === "Super_Admin_Platform" || adminRole === "Super_Admin_Enterprise") {
+        if (adminRole === REQUIRED_ADMIN_ROLES[0]) {
           filtered = rawSalaries;
-        } else if (adminRole === "Enterprise_Admin") {
+        } else if (adminRole === REQUIRED_ADMIN_ROLES[1]) {
+          filtered = rawSalaries.filter((salary) => salary.EnterpriseId === enterpriseId);
+        } else {
           filtered = rawSalaries.filter((salary) => salary.EnterpriseId === enterpriseId);
         }
 
@@ -95,7 +115,6 @@ export default function SalariesList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, session, adminRole, enterpriseId]);
 
-  // Filtrage & recherche (poste, entreprise, montants)
   const filteredSalaries = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return salariesList;
@@ -110,7 +129,6 @@ export default function SalariesList() {
     });
   }, [salariesList, search]);
 
-  // Pagination
   const maxPage = Math.max(1, Math.ceil(filteredSalaries.length / limit));
 
   const currentData = useMemo(() => {
@@ -118,7 +136,6 @@ export default function SalariesList() {
     return filteredSalaries.slice(startIdx, startIdx + limit);
   }, [filteredSalaries, page, limit]);
 
-  // Si la liste rétrécit (suppression), on évite de rester sur une page vide
   useEffect(() => {
     if (page > maxPage) setPage(maxPage);
   }, [page, maxPage]);
@@ -144,7 +161,6 @@ export default function SalariesList() {
     action();
   };
 
-  // Export CSV
   const exportToCSV = useCallback(() => {
     const headers = [
       "ID",
@@ -153,7 +169,6 @@ export default function SalariesList() {
       `Salaire brut (${CURRENCY})`,
       `Salaire journalier (${CURRENCY})`,
       `Salaire net (${CURRENCY})`,
-      "Employés",
       "Créé le",
     ];
 
@@ -164,13 +179,10 @@ export default function SalariesList() {
       salary.grossSalary ?? "",
       salary.dailySalary ?? "",
       salary.netSalary ?? "",
-      salary.User?.length ?? 0,
       escapeCSV(salary.createdAt),
     ]);
 
     const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-
-    // BOM pour un affichage correct des accents dans Excel
     const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -182,7 +194,6 @@ export default function SalariesList() {
     URL.revokeObjectURL(url);
   }, [filteredSalaries]);
 
-  // Suppression d'un salaire
   const handleDeleteSalary = (id: number) => {
     checkAccessAndExecute(() => {
       Swal.fire({
@@ -212,197 +223,197 @@ export default function SalariesList() {
   };
 
   return (
-    <div className="w-full min-h-screen p-4 sm:p-6 lg:p-8 bg-slate-50/50 dark:bg-slate-950 transition-colors">
-      <main className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 flex items-center gap-3">
-              <span className="p-2 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:bg-blue-400/10 dark:text-blue-400">
-                <FontAwesomeIcon icon={faMoneyBillWave} className="text-lg" />
-              </span>
-              Gestion des Salaires
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Grille des salaires par poste et par entreprise.
-            </p>
-          </div>
-        </div>
+    <main className={RH_PAGE}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-[#359ADE]/[0.06] blur-[110px]"
+      />
+      <div className={RH_CONTAINER}>
+        <RHHero
+          label="Gestion comptable"
+          title="Salaires"
+          description="Grille des salaires par poste et par entreprise."
+          icon={faMoneyBillWave}
+          chips={[
+            { label: "Comptabilité", icon: faMoneyBillWave },
+          ]}
+          aside={
+            <RHAsideStat
+              label="Salaires"
+              value={salariesList.length}
+              caption="Enregistrés"
+              icon={faMoneyBillWave}
+              loading={loading}
+            />
+          }
+        />
 
-        {/* Toolbar */}
-        <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-            <div className="relative flex-1 max-w-md">
-              <input
-                type="text"
-                placeholder="Rechercher par poste ou entreprise..."
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
-              />
-              <FontAwesomeIcon
-                icon={faSearch}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
-              />
+        <section className="space-y-4">
+          <RHSectionTitle
+            eyebrow="Vue d'ensemble"
+            title="Statistiques des salaires"
+            subtitle="Suivi des enregistrements de paie."
+          />
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <RHStatCard
+              label="Total salaires"
+              value={salariesList.length}
+              icon={faMoneyBillWave}
+              tone="blue"
+              loading={loading}
+              caption="Tous enregistrements"
+            />
+          </div>
+        </section>
+
+        <section className="min-w-0 space-y-4">
+          <RHSectionTitle
+            eyebrow="Répertoire"
+            title="Liste des salaires"
+            subtitle="Consultez et gérez les salaires enregistrés."
+            aside={
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {filteredSalaries.length} résultat(s)
+              </div>
+            }
+          />
+
+          <div className={`${RH_CARD} min-w-0 p-3 sm:p-4`}>
+            <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative min-w-0 flex-1">
+                <FontAwesomeIcon
+                  icon={faSearch}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"
+                />
+                <input
+                  type="text"
+                  placeholder="Rechercher par poste, entreprise..."
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className={RH_SEARCH_BASE}
+                />
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-2 sm:flex-row lg:shrink-0">
+                <Link href="/dashboard/COMPTA/salary/details" className={RH_BTN_SECONDARY}>
+                  <FontAwesomeIcon icon={faReceipt} />
+                  <span>Bulletin de paie</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={exportToCSV}
+                  disabled={filteredSalaries.length === 0}
+                  className={RH_BTN_SECONDARY}
+                  title="Exporter au format CSV"
+                >
+                  <FontAwesomeIcon icon={faFileDownload} />
+                  <span>Exporter CSV</span>
+                </button>
+
+                <Link href="/dashboard/COMPTA/salary/new" className={RH_BTN_PRIMARY}>
+                  <FontAwesomeIcon icon={faPlus} />
+                  <span>Ajouter un salaire</span>
+                </Link>
+              </div>
             </div>
           </div>
+        </section>
 
-          <div className="flex items-center gap-2.5 justify-end">
-            <button
-              onClick={exportToCSV}
-              disabled={filteredSalaries.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-50 transition-all"
-              title="Exporter au format CSV"
-            >
-              <FontAwesomeIcon icon={faFileDownload} className="text-slate-400" />
-              <span className="hidden sm:inline">Exporter</span>
-            </button>
-
-            <Link
-              href="/dashboard/ADMIN/salary/new"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-all dark:bg-blue-600 dark:hover:bg-blue-500"
-            >
-              <span className="text-sm">+</span>
-              <span>Ajouter un salaire</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Tableau */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-              <thead className="bg-slate-50/80 text-sm font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-800">
+        <div className={`${RH_CARD} min-w-0 overflow-hidden`}>
+          <div className="w-full min-w-0 max-w-full overflow-x-auto">
+            <table className={RH_TABLE}>
+              <thead className={RH_TABLE_HEAD}>
                 <tr>
-                  <th scope="col" className="px-6 py-4">Poste</th>
-                  <th scope="col" className="px-6 py-4">Entreprise</th>
-                  <th scope="col" className="px-6 py-4 text-right">Salaire brut</th>
-                  <th scope="col" className="px-6 py-4 text-right">Salaire journalier</th>
-                  <th scope="col" className="px-6 py-4 text-right">Salaire net</th>
-                  <th scope="col" className="px-6 py-4">Actions</th>
+                  <th className={`${RH_TH} px-5`}>Poste</th>
+                  <th className={`${RH_TH} px-5`}>Entreprise</th>
+                  <th className={`${RH_TH} px-5 text-right`}>Salaire brut</th>
+                  <th className={`${RH_TH} px-5 text-right`}>Salaire journalier</th>
+                  <th className={`${RH_TH} px-5 text-right`}>Salaire net</th>
+                  <th className={`${RH_TH} px-5 text-right`}>Actions</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+              <tbody>
                 {loading ? (
                   Array.from({ length: limit }).map((_, index) => (
                     <tr key={index} className="animate-pulse">
-                      <td className="px-6 py-4"><div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded-md" /></td>
-                      <td className="px-6 py-4"><div className="h-4 w-28 bg-slate-200 dark:bg-slate-800 rounded-md" /></td>
-                      <td className="px-6 py-4"><div className="ml-auto h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded-md" /></td>
-                      <td className="px-6 py-4"><div className="ml-auto h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded-md" /></td>
-                      <td className="px-6 py-4"><div className="ml-auto h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded-md" /></td>
-                     
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                          <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                      <td className={RH_TD}><div className={`h-4 w-28 ${RH_SKELETON}`} /></td>
+                      <td className={RH_TD}><div className={`h-4 w-28 ${RH_SKELETON}`} /></td>
+                      <td className={RH_TD}><div className={`ml-auto h-4 w-24 ${RH_SKELETON}`} /></td>
+                      <td className={RH_TD}><div className={`ml-auto h-4 w-24 ${RH_SKELETON}`} /></td>
+                      <td className={RH_TD}><div className={`ml-auto h-4 w-24 ${RH_SKELETON}`} /></td>
+                      <td className={RH_TD}>
+                        <div className="flex items-center justify-end gap-2">
+                          <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
+                          <div className={`h-8 w-8 rounded-lg ${RH_SKELETON}`} />
                         </div>
                       </td>
                     </tr>
                   ))
                 ) : currentData.length > 0 ? (
                   currentData.map((salary) => (
-                    <tr
-                      key={salary.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
-                    >
-                      {/* Poste */}
-                      <td className="px-6 py-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                    <tr key={salary.id} className={RH_TABLE_ROW}>
+                      <td className={`${RH_TD} whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100`}>
                         {salary.Post?.title ?? "-"}
                       </td>
-
-                      {/* Entreprise */}
-                      <td className="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className={`${RH_TD} whitespace-nowrap text-slate-600 dark:text-slate-400`}>
                         {salary.Enterprise?.name ?? "-"}
                       </td>
-
-                      {/* Salaire brut */}
-                      <td className="px-6 py-4 text-right tabular-nums whitespace-nowrap">
+                      <td className={`${RH_TD} whitespace-nowrap text-right tabular-nums`}>
                         {formatAmount(salary.grossSalary)}
                       </td>
-
-                      {/* Salaire journalier */}
-                      <td className="px-6 py-4 text-right tabular-nums whitespace-nowrap">
+                      <td className={`${RH_TD} whitespace-nowrap text-right tabular-nums`}>
                         {formatAmount(salary.dailySalary)}
                       </td>
-
-                      {/* Salaire net */}
-                      <td className="px-6 py-4 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                      <td className={`${RH_TD} whitespace-nowrap text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400`}>
                         {formatAmount(salary.netSalary)}
                       </td>
-
-                      {/* Nombre d'employés rattachés */}
-                      
-
-                      {/* Actions */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          <button
+                      <td className={RH_TD}>
+                        <div className="flex items-center justify-end gap-1">
+                          <RHActionButton
+                            icon={faPen}
                             title="Modifier"
+                            tone="orange"
                             onClick={() =>
                               checkAccessAndExecute(() => {
-                                router.push(`/dashboard/ADMIN/salaries/edit/${salary.id}`);
+                                router.push(`/dashboard/COMPTA/salary/edit/${salary.id}`);
                               })
                             }
-                            className="p-2 rounded-lg text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-all"
-                          >
-                            <FontAwesomeIcon icon={faPen} className="w-4 h-4" />
-                          </button>
-
-                          <button
+                          />
+                          <RHActionButton
+                            icon={faTrashAlt}
                             title="Supprimer"
+                            tone="rose"
                             onClick={() => handleDeleteSalary(salary.id)}
-                            className="p-2 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all"
-                          >
-                            <FontAwesomeIcon icon={faTrashAlt} className="w-4 h-4" />
-                          </button>
+                          />
                         </div>
                       </td>
                     </tr>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-500">
-                      Aucun salaire trouvé.
-                    </td>
-                  </tr>
+                  <RHEmptyState
+                    icon={faMoneyBillWave}
+                    title="Aucun salaire trouvé."
+                    description="Aucun résultat ne correspond à votre recherche."
+                    colSpan={6}
+                  />
                 )}
               </tbody>
             </table>
           </div>
 
-          {/* Pagination */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Page{" "}
-              <span className="font-semibold text-slate-900 dark:text-slate-100">{page}</span>{" "}
-              sur{" "}
-              <span className="font-semibold text-slate-900 dark:text-slate-100">{maxPage}</span>
-            </p>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-              >
-                <FontAwesomeIcon icon={faChevronLeft} className="text-sm" />
-                <span>Précédent</span>
-              </button>
-
-              <button
-                onClick={() => setPage((p) => Math.min(maxPage, p + 1))}
-                disabled={page === maxPage}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-              >
-                <span>Suivant</span>
-                <FontAwesomeIcon icon={faChevronRight} className="text-sm" />
-              </button>
-            </div>
-          </div>
+          <RHPagination
+            page={page}
+            maxPage={maxPage}
+            total={filteredSalaries.length}
+            from={filteredSalaries.length === 0 ? 0 : (page - 1) * limit + 1}
+            to={Math.min(page * limit, filteredSalaries.length)}
+            onPageChange={setPage}
+          />
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

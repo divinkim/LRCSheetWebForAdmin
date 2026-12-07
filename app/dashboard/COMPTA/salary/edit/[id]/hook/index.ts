@@ -42,6 +42,37 @@ export default function useAddSalary() {
   const [enterpriseIdOfAdmin, setEnterpriseIdOfAdmin] = useState<string | number | null>(null);
 
   const [inputs, setInputs] = useState<InputsValue>(initialInputState);
+  const [salaryId, setSalaryId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const id = window.location.href.split("/").pop();
+    if (!id || id === "edit") return;
+
+    (async () => {
+      try {
+        const res = await providers.API.getOne<SalaryResponseDto>(
+          providers.APIUrl,
+          "salaries",
+          Number(id)
+        );
+        const d = res.data;
+        setInputs({
+          grossSalary: d.grossSalary ?? null,
+          dailySalary: d.dailySalary ?? null,
+          netSalary: d.netSalary ?? null,
+          EnterpriseId: d.EnterpriseId ?? null,
+          PostId: d.PostId ?? null,
+          Post: d.Post ?? { title: "" },
+          Enterprise: d.Enterprise ?? { name: "" },
+        });
+        setSalaryId(Number(id));
+      } catch (error) {
+        console.error("Erreur chargement salaire:", error);
+        toast.error("Erreur", "Impossible de charger le salaire.");
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 1. Restauration de la mémoire du formulaire depuis LocalStorage au montage
   useEffect(() => {
@@ -93,6 +124,7 @@ export default function useAddSalary() {
       setPosts([]);
       return;
     }
+
 
     const fetchPosts = async () => {
       try {
@@ -155,20 +187,26 @@ export default function useAddSalary() {
       }
     }
 
+    if (!salaryId) {
+      toast.error("Erreur", "Identifiant du salaire introuvable.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      await providers.API.post<SalaryResponseDto>(
+      await providers.API.update<SalaryResponseDto>(
         providers.APIUrl,
         "salaries",
         null,
         {
           ...inputs,
           netSalary: inputs.grossSalary,
-        }
+        },
+        salaryId
       );
       localStorage.removeItem("inputMemoryOfEditSalaryPage");
-      toast.success("Félicitations", "Nouveau salaire enregistré avec succès");
+      toast.success("Félicitations", "Salaire mis à jour avec succès");
     } catch (error) {
       console.error("Erreur lors de la soumission du salaire:", error);
       toast.error(

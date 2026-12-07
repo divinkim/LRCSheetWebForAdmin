@@ -335,10 +335,8 @@ export default function useAddContractType() {
             }
 
             for (const [key, value] of Object.entries(requireFields)) {
-                if (!value) {
-                    toast.error("Champs invlides", "Veuillez renseigner tous les champs obligatoires")
+                if (!value) toast.error("Champs invlides", `Veuillez rensigner le champs ${key}`)
                     return;
-                }
             }
 
             setIsLoading(true);

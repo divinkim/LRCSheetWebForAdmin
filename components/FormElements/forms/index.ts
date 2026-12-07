@@ -834,6 +834,11 @@ export const formElements = [
                     href: "/dashboard/ADMIN/post/new",
                     icon: faContactCard
                 },
+                {
+                    title: "Bulletin de paie",
+                    href: "/dashboard/COMPTA/salary/details",
+                    icon: faMoneyCheckAlt
+                },
             ],
 
             addSalaryTitleForm: "Ajouter un salaire",

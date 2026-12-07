@@ -1,6 +1,5 @@
-import { faCalendarPlus, faCity, faFlag, faGlobe, faHouse, faMap, faMapLocationDot, faPen, faPlus, faUserPlus } from "@fortawesome/free-solid-svg-icons"
+import { faCalendarPlus, faCity, faFileContract, faGlobe, faHouse, faMapLocationDot, faPen, faUserPlus } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { title } from "process"
 export const tablesModal = [
     {
         usersList: {
@@ -155,29 +154,46 @@ export const tablesModal = [
 
         },
 
-        contractList: {
-            pageTitle: "Listes des contrats enregistrés",
-            path: "Dashboard/ADMININISTRATION/Liste des contrats",
+        contractTypeList: {
+            pageTitle: "Liste des types de contrat enregistrés",
+            path: "Dashboard/ADMINISTRATION/Liste des types de contrat",
             links: [
                 {
-                    title: "Ajouter un département",
-                    href: "/dashboard/ADMIN/addContract",
-                    icon: faCalendarPlus
-
+                    title: "Ajouter un type de contrat",
+                    href: "/dashboard/ADMIN/contractType/new",
+                    icon: faFileContract
                 }
             ],
+            table: {
+                titles: [
+                    { title: "Titre", alias: "" },
+                    { title: "Description", alias: "" },
+                    { title: "Entreprise", alias: "" },
+                    { title: "Actions", alias: "" }
+                ]
+            }
+        },
 
-            tables: {
+        contractList: {
+            pageTitle: "Listes des contrats enregistrés",
+            path: "Dashboard/ADMINISTRATION/Liste des contrats",
+            links: [
+                {
+                    title: "Ajouter un contrat",
+                    href: "/dashboard/ADMIN/contract/new",
+                    icon: faCalendarPlus
+                }
+            ],
+            table: {
                 titles: [
                     { title: "Date de début", alias: "" },
                     { title: "Date de fin", alias: "" },
                     { title: "Délai", alias: "" },
-                    { title: "Typde de contrat", alias: "", },
+                    { title: "Type de contrat", alias: "" },
                     { title: "Entreprise", alias: "" },
                     { title: "Action", alias: "" }
                 ]
             }
-
         },
 
 
