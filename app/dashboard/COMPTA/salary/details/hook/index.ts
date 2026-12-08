@@ -87,14 +87,14 @@ const getDeductionPercent = (attendance: AttendanceListDto, monthIndex: number) 
   }
 
   const leftEarly = !departure || departure < end;
-  if (
-    monthIndex >= 4 &&
-    attendance.status === "A temps" &&
-    leftEarly &&
-    attendance.isConfirmedReason !== "ACCEPTED"
-  ) {
-    return 10;
-  }
+  // if (
+  //   monthIndex >= 4 &&
+  //   attendance.status === "A temps" &&
+  //   leftEarly
+  //   // attendance.isConfirmedReason !== "ACCEPTED"
+  // ) {
+  //   return 10;
+  // }
 
   return 0;
 };
@@ -245,7 +245,7 @@ export function usePaySlip() {
       attendances.filter(
         (attendance) =>
           attendance.UserId === selectedUserId &&
-          attendance.mounth === selectedMonth - 1 &&
+          new Date(attendance.createdAt).getMonth() === selectedMonth - 1 &&
           new Date(attendance.createdAt).getFullYear() === selectedYear
       ),
     [attendances, selectedUserId, selectedMonth, selectedYear]
@@ -350,6 +350,38 @@ export function usePaySlip() {
     return Array.from({ length: 6 }, (_, index) => currentYear - 3 + index);
   }, []);
 
+  const getTotalSalary = useMemo(() => {
+    let totalSalary = 0;
+    let totalLates = 0;
+    let totalPresences = 0;
+    const monthIndex = selectedMonth - 1;
+
+    for (const attendance of periodAttendances) {
+      const arrival = toHHmm(attendance.arrivalTime, "");
+      const departure = toHHmm(attendance.departureTime, "");
+      const start = toHHmm(attendance.Planning?.startTime, "00:00");
+      const end = toHHmm(attendance.Planning?.endTime, "00:00");
+      const dailySalary = attendance.Salary?.dailySalary ?? 0
+      const arrivalMinutes = Number(arrival.split(":")[1] || 0);
+      const lateLimit = `${start.slice(0, 2)}:30`;
+      const deduction = getDeductionPercent(attendance, monthIndex) / 100;
+
+      if (attendance.status === "En retard") {
+        totalLates += Number(dailySalary) - (Number(dailySalary) * deduction);
+      } if (attendance.status === "A temps") {
+
+        if (!departure) {
+          totalPresences += Number(dailySalary) - (Number(dailySalary) * deduction)
+        } else {
+          totalPresences += Number(dailySalary);
+        }
+      }
+
+      totalSalary = Math.round(totalLates + totalPresences)
+    }
+    return totalSalary;
+  }, [attendances, selectedMonth])
+
   return {
     users,
     salaries,
@@ -368,5 +400,6 @@ export function usePaySlip() {
     years,
     loading,
     error,
+    getTotalSalary
   };
 }

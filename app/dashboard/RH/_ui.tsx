@@ -279,7 +279,7 @@ export function RHStatCard({
             <div className={cn("mt-3 h-8 w-16", RH_SKELETON)} />
           ) : (
             <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              {value.toLocaleString("fr-FR")}
+              {value.toLocaleString()}
             </p>
           )}
           {caption && <p className="mt-2 text-[11px] text-slate-400">{caption}</p>}

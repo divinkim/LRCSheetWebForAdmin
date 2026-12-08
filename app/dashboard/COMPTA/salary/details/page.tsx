@@ -88,6 +88,7 @@ export default function SalaryDetailsPage() {
     selectedMonth,
     setSelectedMonth,
     selectedYear,
+    getTotalSalary,
     setSelectedYear,
     periodLeaves,
     payslipLines,
@@ -247,7 +248,7 @@ export default function SalaryDetailsPage() {
             aside={
               <RHAsideStat
                 label="Net à payer"
-                value={formatNumber(payslip.netToPay)}
+                value={getTotalSalary}
                 caption={PAYSLIP_CURRENCY}
                 icon={faMoneyBillWave}
               />
@@ -471,7 +472,7 @@ export default function SalaryDetailsPage() {
               />
               <RHStatCard
                 label="Net à payer"
-                value={payslip.netToPay}
+                value={getTotalSalary}
                 icon={faCheckCircle}
                 tone="emerald"
                 caption={PAYSLIP_CURRENCY}
@@ -663,7 +664,7 @@ export default function SalaryDetailsPage() {
                         Net à payer
                       </dt>
                       <dd className="text-lg font-extrabold text-[#FFAB02]">
-                        {formatAmount(payslip.netToPay)}
+                        {getTotalSalary}
                       </dd>
                     </div>
                   </dl>
