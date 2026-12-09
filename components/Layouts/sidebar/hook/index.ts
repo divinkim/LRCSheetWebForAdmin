@@ -322,9 +322,8 @@ export function SidebarHook() {
       {
         title: "📊 Fiscalité",
         ItemLists: [
-          { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Liste des salaires", href: "/dashboard/COMPTA/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
-          { title: "Déclarations & Taxes", href: "/dashboard/FISCAL/declarations", icon: faChartPie, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Déclarations fiscales", href: "/dashboard/FISCAL/declarations", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Taxes & obligations", href: "/dashboard/FISCAL/taxes", icon: faLandmark, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },
       {

@@ -88,7 +88,7 @@ export function Sidebar() {
       {/* Overlay mobile */}
       {isMobile && isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300"
+          className="no-print fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300"
           onClick={() => setIsOpen(false)}
           aria-hidden="true"
         />
@@ -96,7 +96,7 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "relative z-50 flex flex-col shrink-0 overflow-hidden border-r border-white/5 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-200 shadow-2xl shadow-black/30 transition-all duration-300 ease-in-out",
+          "no-print relative z-50 flex flex-col shrink-0 overflow-hidden border-r border-white/5 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-200 shadow-2xl shadow-black/30 transition-all duration-300 ease-in-out",
           isMobile ? "fixed inset-y-0 left-0 w-[280px]" : "sticky top-0 h-screen w-[280px]",
           !isOpen && (isMobile ? "-translate-x-full" : "hidden")
         )}

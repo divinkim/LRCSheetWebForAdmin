@@ -43,7 +43,7 @@ export type PayslipSummary = {
   approvedLeaveDays: number;
 };
 
-export const PAYSLIP_CURRENCY = "FCFA";
+export const PAYSLIP_CURRENCY = "XAF";
 
 export const PAYSLIP_MONTHS = [
   "Janvier",
@@ -86,15 +86,15 @@ const getDeductionPercent = (attendance: AttendanceListDto, monthIndex: number) 
     return 15;
   }
 
-  const leftEarly = !departure || departure < end;
-  // if (
-  //   monthIndex >= 4 &&
-  //   attendance.status === "A temps" &&
-  //   leftEarly
-  //   // attendance.isConfirmedReason !== "ACCEPTED"
-  // ) {
-  //   return 10;
-  // }
+  const leftEarly = Boolean(departure && departure !== "--") && departure < end;
+  if (
+    monthIndex >= 4 &&
+    attendance.status === "A temps" &&
+    leftEarly &&
+    attendance.isConfirmedReason !== "ACCEPTED"
+  ) {
+    return 10;
+  }
 
   return 0;
 };
@@ -313,9 +313,10 @@ export function usePaySlip() {
       0
     );
 
-    const presentDays = payslipLines.filter((line) => line.status === "A temps").length * defaultDailySalary;
-    const lateDays = payslipLines.filter((line) => line.status === "En retard").length * earlyDeduction;
+    const presentDays = payslipLines.filter((line) => line.status === "A temps").length;
+    const lateDays = payslipLines.filter((line) => line.status === "En retard").length;
     const absentDays = payslipLines.filter((line) => line.status === "Absent").length;
+    const netToPay = payslipLines.reduce((total, line) => total + line.netDailySalary, 0);
 
     return {
       grossSalary,
@@ -332,7 +333,7 @@ export function usePaySlip() {
       absenceDeduction,
       earlyDeduction,
       totalDeduction,
-      netToPay: Math.round(presentDays + lateDays),
+      netToPay: Math.round(netToPay),
       approvedLeaveDays,
     };
   }, [
@@ -351,36 +352,8 @@ export function usePaySlip() {
   }, []);
 
   const getTotalSalary = useMemo(() => {
-    let totalSalary = 0;
-    let totalLates = 0;
-    let totalPresences = 0;
-    const monthIndex = selectedMonth - 1;
-
-    for (const attendance of periodAttendances) {
-      const arrival = toHHmm(attendance.arrivalTime, "");
-      const departure = toHHmm(attendance.departureTime, "");
-      const start = toHHmm(attendance.Planning?.startTime, "00:00");
-      const end = toHHmm(attendance.Planning?.endTime, "00:00");
-      const dailySalary = attendance.Salary?.dailySalary ?? 0
-      const arrivalMinutes = Number(arrival.split(":")[1] || 0);
-      const lateLimit = `${start.slice(0, 2)}:30`;
-      const deduction = getDeductionPercent(attendance, monthIndex) / 100;
-
-      if (attendance.status === "En retard") {
-        totalLates += Number(dailySalary) - (Number(dailySalary) * deduction);
-      } if (attendance.status === "A temps") {
-
-        if (!departure) {
-          totalPresences += Number(dailySalary) - (Number(dailySalary) * deduction)
-        } else {
-          totalPresences += Number(dailySalary);
-        }
-      }
-
-      totalSalary = Math.round(totalLates + totalPresences)
-    }
-    return totalSalary;
-  }, [attendances, selectedMonth])
+    return payslip.netToPay;
+  }, [payslip.netToPay]);
 
   return {
     users,

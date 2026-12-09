@@ -14,3 +14,9 @@
 .animate-toast-progress {
     animation-name: toast-progress;
 }
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}

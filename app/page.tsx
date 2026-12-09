@@ -389,7 +389,7 @@ export default function Home() {
           <div className="relative z-10 flex min-h-screen flex-col justify-between px-8 pb-9 pt-16 xl:px-14 2xl:px-16">
             {/* Présentation */}
             <div>
-              <div className="mb-8 inline-flex items-center gap-2.5 rounded-full border border-[#4DA3FF]/30 bg-[#0B4FD8]/20 px-4 py-2.5 shadow-[0_0_30px_-10px_rgba(29,111,242,0.9)] backdrop-blur-md">
+              {/* <div className="mb-8 inline-flex items-center gap-2.5 rounded-full border border-[#4DA3FF]/30 bg-[#0B4FD8]/20 px-4 py-2.5 shadow-[0_0_30px_-10px_rgba(29,111,242,0.9)] backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#38BDF8] opacity-70" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#38BDF8]" />
@@ -398,7 +398,7 @@ export default function Home() {
                 <span className="text-[11px] font-semibold tracking-wide text-white">
                   Votre plateforme de gestion professionnelle
                 </span>
-              </div>
+              </div> */}
 
               <div className="max-w-2xl">
                 <h2 className="text-4xl font-black leading-[1.12] tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.35)] xl:text-[3.5rem]">
@@ -560,12 +560,12 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/90 px-3 py-2 shadow-sm sm:flex">
+            {/* <div className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/90 px-3 py-2 shadow-sm sm:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <span className="text-[10px] font-semibold text-emerald-700">
                 Espace sécurisé
               </span>
-            </div>
+            </div> */}
           </div>
 
           {/* Formulaire */}
@@ -711,8 +711,8 @@ export default function Home() {
                         </label>
 
                         {/* BOUTON */}
-                        <button
-                          type="submit"
+                        <button onClick={authFunction}
+                          type="button"
                           disabled={showSpinner}
                           className="
                             group relative flex w-full items-center

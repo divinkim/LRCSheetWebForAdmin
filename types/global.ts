@@ -810,3 +810,337 @@ export interface AdminDtoResponseLists {
     message: string;
     data: AdminDtoList[];
 }
+
+export type ExpensePaymentMethod =
+    | "CASH"
+    | "MOBILE_MONEY"
+    | "BANK_TRANSFER"
+    | "CARD"
+    | "CHECK"
+    | "OTHER";
+
+export type ExpenseStatus = "PAID" | "PENDING";
+
+export interface Expense {
+    id: number;
+    label: string;
+    category: string;
+    amount: number | string;
+    date: string;
+    paymentMethod: ExpensePaymentMethod;
+    status: ExpenseStatus;
+    supplier?: string | null;
+    reference?: string | null;
+    note?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type ExpenseDto = {
+    label: string;
+    category: string;
+    amount: number | string;
+    date: string;
+    paymentMethod: ExpensePaymentMethod;
+    status: ExpenseStatus;
+    supplier?: string;
+    reference?: string;
+    note?: string;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type ExpensesResponseDto = {
+    message: string;
+    data: Expense[];
+};
+
+export type ExpenseResponseDto = {
+    message: string;
+    data: Expense;
+};
+
+export type FiscalDeclarationType =
+    | "TVA"
+    | "IS"
+    | "IRPP"
+    | "CNPS"
+    | "CFP"
+    | "PATENTE"
+    | "CAC"
+    | "RETENUE_SOURCE"
+    | "OTHER";
+
+export type FiscalDeclarationStatus = "DRAFT" | "DECLARED" | "PAID" | "OVERDUE";
+
+export interface FiscalDeclaration {
+    id: number;
+    reference?: string | null;
+    type: FiscalDeclarationType;
+    period: string;
+    dueDate: string;
+    amount: number | string;
+    penaltyAmount?: number | string | null;
+    status: FiscalDeclarationStatus;
+    authority?: string | null;
+    note?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type FiscalDeclarationDto = {
+    reference?: string;
+    type: FiscalDeclarationType;
+    period: string;
+    dueDate: string;
+    amount: number | string;
+    penaltyAmount?: number | string;
+    status: FiscalDeclarationStatus;
+    authority?: string;
+    note?: string;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type FiscalDeclarationsResponseDto = {
+    message: string;
+    data: FiscalDeclaration[];
+};
+
+export type FiscalDeclarationResponseDto = {
+    message: string;
+    data: FiscalDeclaration;
+};
+
+export type FiscalTaxFrequency = "MONTHLY" | "QUARTERLY" | "SEMI_ANNUAL" | "ANNUAL" | "ONE_TIME";
+
+export type FiscalTaxStatus = "ACTIVE" | "INACTIVE";
+
+export interface FiscalTax {
+    id: number;
+    name: string;
+    code?: string | null;
+    type: FiscalDeclarationType;
+    rate?: number | string | null;
+    frequency: FiscalTaxFrequency;
+    authority?: string | null;
+    description?: string | null;
+    status: FiscalTaxStatus;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type FiscalTaxDto = {
+    name: string;
+    code?: string;
+    type: FiscalDeclarationType;
+    rate?: number | string;
+    frequency: FiscalTaxFrequency;
+    authority?: string;
+    description?: string;
+    status: FiscalTaxStatus;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type FiscalTaxesResponseDto = {
+    message: string;
+    data: FiscalTax[];
+};
+
+export type FiscalTaxResponseDto = {
+    message: string;
+    data: FiscalTax;
+};
+
+export type CrmContactType = "CLIENT" | "LEAD";
+export type CrmContactStatus = "ACTIVE" | "INACTIVE" | "PROSPECT" | "LOST";
+
+export interface CrmContact {
+    id: number;
+    name: string;
+    companyName?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    type: CrmContactType;
+    status: CrmContactStatus;
+    source?: string | null;
+    note?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type CrmContactDto = {
+    name: string;
+    companyName?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    type: CrmContactType;
+    status: CrmContactStatus;
+    source?: string;
+    note?: string;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type CrmContactsResponseDto = { message: string; data: CrmContact[]; };
+export type CrmContactResponseDto = { message: string; data: CrmContact; };
+
+export type SalesOrderType = "QUOTE" | "ORDER";
+export type SalesOrderStatus = "DRAFT" | "SENT" | "ACCEPTED" | "CONFIRMED" | "DELIVERED" | "CANCELLED" | "PAID";
+
+export interface SalesOrder {
+    id: number;
+    reference?: string | null;
+    type: SalesOrderType;
+    status: SalesOrderStatus;
+    clientName?: string | null;
+    CrmContactId?: number | null;
+    CrmContact?: CrmContact;
+    issueDate: string;
+    dueDate?: string | null;
+    totalAmount: number | string;
+    note?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type SalesOrderDto = {
+    reference?: string;
+    type: SalesOrderType;
+    status: SalesOrderStatus;
+    clientName?: string;
+    CrmContactId?: number | null;
+    issueDate: string;
+    dueDate?: string;
+    totalAmount: number | string;
+    note?: string;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type SalesOrdersResponseDto = { message: string; data: SalesOrder[]; };
+export type SalesOrderResponseDto = { message: string; data: SalesOrder; };
+
+export type StockProductStatus = "ACTIVE" | "INACTIVE";
+
+export interface StockProduct {
+    id: number;
+    name: string;
+    sku?: string | null;
+    category?: string | null;
+    unit?: string | null;
+    purchasePrice?: number | string | null;
+    salePrice?: number | string | null;
+    stockQuantity: number | string;
+    minStockLevel?: number | string | null;
+    status: StockProductStatus;
+    description?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type StockProductDto = {
+    name: string;
+    sku?: string;
+    category?: string;
+    unit?: string;
+    purchasePrice?: number | string;
+    salePrice?: number | string;
+    stockQuantity: number | string;
+    minStockLevel?: number | string;
+    status: StockProductStatus;
+    description?: string;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type StockProductsResponseDto = { message: string; data: StockProduct[]; };
+export type StockProductResponseDto = { message: string; data: StockProduct; };
+
+export type StockWarehouseStatus = "ACTIVE" | "INACTIVE";
+
+export interface StockWarehouse {
+    id: number;
+    name: string;
+    code?: string | null;
+    address?: string | null;
+    manager?: string | null;
+    status: StockWarehouseStatus;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type StockWarehouseDto = {
+    name: string;
+    code?: string;
+    address?: string;
+    manager?: string;
+    status: StockWarehouseStatus;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type StockWarehousesResponseDto = { message: string; data: StockWarehouse[]; };
+export type StockWarehouseResponseDto = { message: string; data: StockWarehouse; };
+
+export type StockMovementType = "IN" | "OUT" | "ADJUSTMENT" | "TRANSFER";
+
+export interface StockMovement {
+    id: number;
+    reference?: string | null;
+    type: StockMovementType;
+    StockProductId: number;
+    StockProduct?: StockProduct;
+    StockWarehouseId?: number | null;
+    StockWarehouse?: StockWarehouse;
+    quantity: number | string;
+    reason?: string | null;
+    date: string;
+    note?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    createdAt: string;
+    updatedAt: string;
+    [key: string]: any;
+}
+
+export type StockMovementDto = {
+    reference?: string;
+    type: StockMovementType;
+    StockProductId: number | null;
+    StockWarehouseId?: number | null;
+    quantity: number | string;
+    reason?: string;
+    date: string;
+    note?: string;
+    EnterpriseId: number | null;
+    [key: string]: any;
+};
+
+export type StockMovementsResponseDto = { message: string; data: StockMovement[]; };
+export type StockMovementResponseDto = { message: string; data: StockMovement; };
+

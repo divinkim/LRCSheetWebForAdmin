@@ -202,6 +202,9 @@ export function RHAsideStat({
   icon: IconDefinition;
   loading?: boolean;
 }) {
+  const displayValue =
+    typeof value === "number" ? new Intl.NumberFormat("fr-FR").format(value) : value;
+
   return (
     <>
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFAB02] text-[#10243E]">
@@ -209,7 +212,7 @@ export function RHAsideStat({
       </div>
       <div>
         <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="mt-1 text-2xl font-extrabold text-white">{loading ? "..." : value}</p>
+        <p className="mt-1 text-2xl font-extrabold text-white">{loading ? "..." : displayValue}</p>
         {caption && <p className="text-[10px] text-slate-400">{caption}</p>}
       </div>
     </>
@@ -279,7 +282,7 @@ export function RHStatCard({
             <div className={cn("mt-3 h-8 w-16", RH_SKELETON)} />
           ) : (
             <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              {value.toLocaleString()}
+              {value.toLocaleString("fr-FR")}
             </p>
           )}
           {caption && <p className="mt-2 text-[11px] text-slate-400">{caption}</p>}

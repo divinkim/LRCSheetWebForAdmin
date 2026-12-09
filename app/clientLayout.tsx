@@ -18,11 +18,11 @@ export default function ClientLayout({
       {hideLayout ? (
         children
       ) : (
-        <div className="flex flex-row">
+        <div className="flex flex-row print:block">
           <Sidebar />
-          <div className="flex-1">
+          <div className="flex-1 print:w-full">
             <Header />
-            <div className="w-screen lg:w-auto">
+            <div className="w-screen lg:w-auto print:w-full">
               {children}
             </div>
           </div>

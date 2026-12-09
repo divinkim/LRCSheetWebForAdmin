@@ -206,26 +206,43 @@ export default function SalaryDetailsPage() {
   }
 
   return (
-    <main className={RH_PAGE}>
+    <main className={`${RH_PAGE} print:min-h-0 print:overflow-visible print:bg-white print:p-0`}>
       <style jsx global>{`
         @media print {
+          html,
           body {
             background: #ffffff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
           .no-print {
             display: none !important;
           }
           .print-page {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
             border: none !important;
             box-shadow: none !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+            background: #ffffff !important;
           }
           .print-page table {
             min-width: 0 !important;
+            width: 100% !important;
             font-size: 10px !important;
           }
           .print-page th,
           .print-page td {
             padding: 4px 6px !important;
+          }
+          .print-page img {
+            max-width: 100%;
+          }
+          .print-page .overflow-x-auto {
+            overflow: visible !important;
           }
           @page {
             size: A4;
@@ -234,7 +251,7 @@ export default function SalaryDetailsPage() {
         }
       `}</style>
 
-      <div className={RH_CONTAINER}>
+      <div className={`${RH_CONTAINER} print:max-w-none print:space-y-0 print:px-0`}>
         <div className="no-print">
           <RHHero
             label="Gestion comptable"
@@ -656,7 +673,7 @@ export default function SalaryDetailsPage() {
                     <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
                       <dt className="text-slate-500 dark:text-slate-400">Départs anticipés</dt>
                       <dd className="font-semibold text-rose-600 dark:text-rose-400">
-                        -{formatAmount(payslip.approvedLeaveDays)}
+                        -{formatAmount(payslip.earlyDeduction)}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-4 rounded-xl bg-[#10243E] px-4 py-3 text-white">
@@ -664,7 +681,7 @@ export default function SalaryDetailsPage() {
                         Net à payer
                       </dt>
                       <dd className="text-lg font-extrabold text-[#FFAB02]">
-                        {getTotalSalary}
+                        {formatAmount(getTotalSalary)}
                       </dd>
                     </div>
                   </dl>
