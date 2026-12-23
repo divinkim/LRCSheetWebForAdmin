@@ -882,7 +882,7 @@ const CalendarPage = () => {
           </button>
           <button
             type="button"
-            className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-green-600 px-6 py-3 text-sm font-bold text-[#10243E] shadow-md shadow-[#FFAB02]/20 transition-all hover:bg-green-700 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFAB02] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#091525]"
+            className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-green-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#FFAB02]/20 transition-all hover:bg-green-700 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFAB02] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#091525]"
           >
             <FontAwesomeIcon icon={faCreditCard} />
             Payer via DTMoney

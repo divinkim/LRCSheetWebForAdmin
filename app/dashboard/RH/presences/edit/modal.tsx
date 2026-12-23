@@ -232,10 +232,10 @@ export function UpdatePresenceModal({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-950/50 p-2 backdrop-blur-sm sm:p-4">
             <div className={`${RH_CARD} flex max-h-[96dvh] w-full max-w-4xl min-w-0 flex-col overflow-hidden shadow-2xl`}>
-                <div className="flex h-1 w-full shrink-0">
-                    <div className="w-1/3 bg-[#359ADE]" />
-                    <div className="w-1/3 bg-[#FFAB02]" />
-                    <div className="w-1/3 bg-[#359ADE]/40" />
+                <div className="flex h-1 w-full shrink-0 overflow-hidden rounded-t-2xl">
+                    <div className="h-full w-1/3 bg-[#359ADE]" />
+                    <div className="h-full w-1/3 bg-[#FFAB02]" />
+                    <div className="h-full w-1/3 bg-[#359ADE]/40" />
                 </div>
 
                 <div className="shrink-0 bg-[#10243E] px-4 py-4 sm:px-7 sm:py-5">

@@ -250,24 +250,8 @@ export default function PresencesList() {
       />
 
       <div className={RH_CONTAINER}>
-        {(showAddPresenceModal || showUpdatePresenceModal) && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
-            <div className={`${RH_CARD} relative box-border max-h-[calc(100dvh-1.5rem)] w-full min-w-0 max-w-2xl overflow-x-hidden overflow-y-auto p-4 shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] sm:p-6`}>
-              <button
-                onClick={closeModals}
-                aria-label="Fermer"
-                className="absolute right-3 top-3 z-50 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#359ADE] dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
-              >
-                <FontAwesomeIcon icon={faTimes} className="h-4 w-4" />
-              </button>
-
-              <div className="min-w-0 max-w-full">
-                {showAddPresenceModal && <AddPresenceModal />}
-                {showUpdatePresenceModal && <UpdatePresenceModal onClose={() => setShowUpdatePresenceModal(false)} />}
-              </div>
-            </div>
-          </div>
-        )}
+        {showAddPresenceModal && <AddPresenceModal />}
+        {showUpdatePresenceModal && <UpdatePresenceModal onClose={() => setShowUpdatePresenceModal(false)} />}
 
         <RHHero
           label="Administration des ressources humaines"

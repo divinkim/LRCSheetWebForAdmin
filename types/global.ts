@@ -811,6 +811,57 @@ export interface AdminDtoResponseLists {
     data: AdminDtoList[];
 }
 
+export type AdminRole =
+    | "SUPER_ADMIN_PLATFORM"
+    | "SUPER_ADMIN_ENTERPRISE"
+    | "ENTERPRISE_ADMIN"
+    | "Reception_Admin";
+
+export interface AdminAccount {
+    id: number;
+    firstname: string;
+    lastname?: string;
+    email: string;
+    phone?: string | null;
+    photo?: string | null;
+    image?: string | null;
+    adminRole: AdminRole | string;
+    role?: string;
+    adminService?: string | null;
+    EnterpriseId?: number | null;
+    MainEnterpriseId?: number | null;
+    status?: boolean | string | number;
+    createdAt?: string;
+    updatedAt?: string;
+    Enterprise?: Enterprise;
+    [key: string]: any;
+}
+
+export type AdminAccountDto = {
+    firstname: string;
+    lastname?: string;
+    email: string;
+    phone?: string;
+    password?: string;
+    adminRole: string;
+    adminService?: string;
+    EnterpriseId: number | null;
+    MainEnterpriseId?: number | null;
+    status?: boolean;
+    photo?: string;
+    [key: string]: any;
+};
+
+export type AdminAccountResponseDto = {
+    message: string;
+    data: AdminAccount;
+};
+
+export type AdminAccountsResponseDto = {
+    message: string;
+    data: AdminAccount[];
+};
+
 export type ExpensePaymentMethod =
     | "CASH"
     | "MOBILE_MONEY"

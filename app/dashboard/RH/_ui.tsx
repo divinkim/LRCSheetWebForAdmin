@@ -65,6 +65,7 @@ export const RH_PAGE =
   "relative min-h-screen w-full overflow-x-clip bg-[#f3f6fa] px-3 py-5 text-slate-800 transition-colors duration-300 sm:px-5 sm:py-7 lg:px-8 dark:bg-[#091525] dark:text-slate-100";
 
 export const RH_CONTAINER = "relative mx-auto w-full max-w-[1500px] min-w-0 space-y-7";
+export const RH_SECTION = "space-y-4";
 
 export const RH_CARD =
   "min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,35,60,0.045)] dark:border-white/[0.07] dark:bg-[#101d32]";
@@ -376,11 +377,13 @@ export function RHActionButton({
   title,
   onClick,
   tone = "blue",
+  disabled = false,
 }: {
   icon: IconDefinition;
   title: string;
   onClick: () => void;
   tone?: RHTone;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -388,7 +391,13 @@ export function RHActionButton({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={cn(RH_BTN_GHOST, TONES[tone].text, "hover:bg-slate-100 dark:hover:bg-white/10")}
+      disabled={disabled}
+      className={cn(
+        RH_BTN_GHOST,
+        TONES[tone].text,
+        "hover:bg-slate-100 dark:hover:bg-white/10",
+        disabled && "pointer-events-none opacity-40"
+      )}
     >
       <FontAwesomeIcon icon={icon} className="text-sm" />
     </button>
@@ -474,15 +483,17 @@ export function RHPagination({
   page: number;
   maxPage: number;
   total: number;
-  from: number;
-  to: number;
+  from?: number;
+  to?: number;
   onPageChange: (page: number) => void;
 }) {
+  const start = from ?? (total === 0 ? 0 : (page - 1) * Math.max(1, to ? to - (from ?? 1) + 1 : 10) + 1);
+  const end = to ?? Math.min(page * 10, total);
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200/80 bg-[#f8fafc]/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.07] dark:bg-white/[0.02]">
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Affichage de <span className="font-bold text-slate-900 dark:text-white">{from}</span> à{" "}
-        <span className="font-bold text-slate-900 dark:text-white">{to}</span> sur{" "}
+        Affichage de <span className="font-bold text-slate-900 dark:text-white">{start}</span> à{" "}
+        <span className="font-bold text-slate-900 dark:text-white">{end}</span> sur{" "}
         <span className="font-bold text-slate-900 dark:text-white">{total}</span> élément(s)
       </p>
       <div className="flex items-center gap-2">
@@ -509,5 +520,19 @@ export function RHPagination({
         </button>
       </div>
     </div>
+  );
+}
+
+
+export function RHPageLoading({ label = "Chargement..." }: { label?: string }) {
+  return (
+    <main className={RH_PAGE}>
+      <div className="mx-auto flex min-h-[50vh] w-full max-w-[1500px] items-center justify-center">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#359ADE]/20 border-t-[#359ADE]" />
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
+        </div>
+      </div>
+    </main>
   );
 }
