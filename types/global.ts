@@ -420,17 +420,23 @@ export type UploadFileResponseDto = {
 };
 
 type AdminUser = {
-    id: string;
-    firstname: string;
-    lastname: string;
+    id: string | number;
+    fullname?: string | null;
+    firstname?: string;
+    lastname?: string;
     email: string;
-    image: string;
+    phone?: string | null;
+    photo?: string | null;
+    image?: string;
     authToken: string;
     refreshToken: string;
-    adminRole: string;
+    role?: string;
+    adminRole?: string;
     EnterpriseId: number;
-    adminService: string;
-    MainEnterpriseId: number;
+    MainEnterpriseId?: number | null;
+    Enterprise?: { MainEnterpriseId?: number | null } | null;
+    ServiceTypeId?: number | null;
+    status?: boolean;
 };
 
 export type LoginAdminResponseDto = {
@@ -787,18 +793,49 @@ export type SubscribeListTypesResponseDto = {
     data: ListSubscribeTypeDto[];
 }
 
+export interface ServiceType {
+    id: number;
+    name: string;
+    code?: string | null;
+    description?: string | null;
+    EnterpriseId: number;
+    Enterprise?: Enterprise;
+    Admins?: AdminAccount[];
+    createdAt?: string;
+    updatedAt?: string;
+    [key: string]: any;
+}
+
+export type ServiceTypeDto = {
+    name: string;
+    code?: string | null;
+    description?: string | null;
+    EnterpriseId: number;
+};
+
+export type ServiceTypesResponseDto = {
+    message: string;
+    data: ServiceType[];
+};
+
+export type ServiceTypeResponseDto = {
+    message: string;
+    data: ServiceType;
+};
+
 export interface AdminDtoList {
     id: number;
-    firstname: string;
-    lastname?: string;
+    fullname?: string | null;
     email: string;
-    phone?: string;
-    photo?: string;
+    phone?: string | null;
+    photo?: string | null;
     password?: string;
     role: string;
-    EnterpriseId?: number;
+    EnterpriseId: number;
+    ServiceTypeId?: number | null;
     status: boolean;
     Enterprise: Enterprise;
+    ServiceType?: ServiceType | null;
 }
 
 export interface AdminDtoResponseList {
@@ -819,36 +856,32 @@ export type AdminRole =
 
 export interface AdminAccount {
     id: number;
-    firstname: string;
-    lastname?: string;
+    fullname?: string | null;
     email: string;
     phone?: string | null;
     photo?: string | null;
-    image?: string | null;
-    adminRole: AdminRole | string;
-    role?: string;
-    adminService?: string | null;
-    EnterpriseId?: number | null;
-    MainEnterpriseId?: number | null;
-    status?: boolean | string | number;
+    password?: string;
+    role: AdminRole | string;
+    EnterpriseId: number;
+    ServiceTypeId?: number | null;
+    status: boolean;
     createdAt?: string;
     updatedAt?: string;
     Enterprise?: Enterprise;
+    ServiceType?: ServiceType | null;
     [key: string]: any;
 }
 
 export type AdminAccountDto = {
-    firstname: string;
-    lastname?: string;
+    fullname?: string | null;
     email: string;
-    phone?: string;
+    phone?: string | null;
     password?: string;
-    adminRole: string;
-    adminService?: string;
-    EnterpriseId: number | null;
-    MainEnterpriseId?: number | null;
+    photo?: string | null;
+    role: string;
+    EnterpriseId: number;
+    ServiceTypeId?: number | null;
     status?: boolean;
-    photo?: string;
     [key: string]: any;
 };
 

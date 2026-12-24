@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faShieldHalved, faUserShield } from "@fortawesome/free-solid-svg-icons";
 import { ClipLoader } from "react-spinners";
+import { providers } from "@/index";
 import SearchableSelect from "@/components/SearchAbaleSelect";
 import {
   RH_CARD,
@@ -23,7 +24,20 @@ import { useAddAdmin } from "./hook";
 
 export default function NewAdminPage() {
   const router = useRouter();
-  const { status, canAccess, isPlatformAdmin, enterpriseOptions, roleOptions, inputs, setField, isLoading, loadingEnterprises, handleSubmit } = useAddAdmin();
+  const {
+    status,
+    canAccess,
+    isPlatformAdmin,
+    enterpriseOptions,
+    serviceTypeOptions,
+    roleOptions,
+    inputs,
+    setField,
+    uploadPhoto,
+    isLoading,
+    loadingEnterprises,
+    handleSubmit,
+  } = useAddAdmin();
 
   useEffect(() => { if (status === "authenticated" && !canAccess) router.replace("/home"); }, [status, canAccess, router]);
   if (status === "loading" || loadingEnterprises) return <RHPageLoading label="Chargement du formulaire..." />;
@@ -34,7 +48,7 @@ export default function NewAdminPage() {
         <RHHero
           label="Administration"
           title="Nouveau compte administrateur"
-          description="Créez un compte admin et définissez son rôle ainsi que son entreprise."
+          description="Créez un compte admin et définissez son rôle, son entreprise et son type de service."
           icon={faUserShield}
           chips={[{ label: "Comptes admin", icon: faShieldHalved }, { label: "Création", tone: "orange" }]}
         />
@@ -54,11 +68,8 @@ export default function NewAdminPage() {
           </div>
         }>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <RHField label="Prénom" required>
-              <input className={RH_FIELD_BASE} value={inputs.firstname} onChange={(e) => setField("firstname", e.target.value)} placeholder="Prénom" />
-            </RHField>
-            <RHField label="Nom" required>
-              <input className={RH_FIELD_BASE} value={inputs.lastname} onChange={(e) => setField("lastname", e.target.value)} placeholder="Nom" />
+            <RHField label="Nom complet" required>
+              <input className={RH_FIELD_BASE} value={inputs.fullname} onChange={(e) => setField("fullname", e.target.value)} placeholder="Nom et prénom" />
             </RHField>
             <RHField label="Email" required>
               <input type="email" className={RH_FIELD_BASE} value={inputs.email} onChange={(e) => setField("email", e.target.value)} placeholder="admin@exemple.com" />
@@ -71,11 +82,21 @@ export default function NewAdminPage() {
             </RHField>
             <RHField label="Rôle administrateur" required>
               <SearchableSelect
-                value={inputs.adminRole}
+                value={inputs.role}
                 options={roleOptions}
-                onChange={(v) => setField("adminRole", String(v))}
+                onChange={(v) => setField("role", String(v))}
                 placeholder="Sélectionner un rôle"
                 searchPlaceholder="Rechercher un rôle..."
+                className="h-[50px] py-0"
+              />
+            </RHField>
+            <RHField label="Statut" required>
+              <SearchableSelect
+                value={inputs.status ? "active" : "inactive"}
+                options={[{ value: "active", title: "Actif" }, { value: "inactive", title: "Inactif" }]}
+                onChange={(v) => setField("status", v === "active")}
+                placeholder="Sélectionner un statut"
+                searchPlaceholder="Rechercher..."
                 className="h-[50px] py-0"
               />
             </RHField>
@@ -90,13 +111,40 @@ export default function NewAdminPage() {
                 disabled={!isPlatformAdmin && enterpriseOptions.length <= 1}
               />
             </RHField>
-            <RHField label="Service / Département">
-              <input className={RH_FIELD_BASE} value={inputs.adminService} onChange={(e) => setField("adminService", e.target.value)} placeholder="Ex: RH, Comptabilité, Réception" />
+            <RHField label="Type de service" hint="Associé à l'entreprise sélectionnée.">
+              <SearchableSelect
+                value={inputs.ServiceTypeId ?? ""}
+                options={serviceTypeOptions}
+                onChange={(v) => setField("ServiceTypeId", v === "" ? null : Number(v))}
+                placeholder="Aucun service"
+                searchPlaceholder="Rechercher un type de service..."
+                className="h-[50px] py-0"
+              />
+            </RHField>
+            <RHField label="Photo de profil" spanFull>
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#359ADE]/10 text-lg font-bold text-[#359ADE]">
+                  {inputs.photo ? (
+                    <img src={`${providers.ImageUrl}/${inputs.photo}`} alt="Aperçu" className="h-full w-full object-cover" />
+                  ) : (
+                    inputs.fullname.slice(0, 1).toUpperCase() || "A"
+                  )}
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void uploadPhoto(file);
+                  }}
+                  className={RH_FIELD_BASE}
+                />
+              </div>
             </RHField>
           </div>
         </RHFormCard>
 
-        <div className={cn(RH_CARD, "p-4 sm:p-5")}>
+        <div className={RH_CARD + " p-4 sm:p-5"}>
           <p className="text-xs leading-6 text-slate-500 dark:text-slate-400">
             <span className="font-semibold text-slate-700 dark:text-slate-200">Note :</span> le rôle détermine les accès dans l’application. Les comptes Super Admin Plateforme ne doivent être attribués qu’aux administrateurs LRCSheet.
           </p>
@@ -104,8 +152,4 @@ export default function NewAdminPage() {
       </div>
     </main>
   );
-}
-
-function cn(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }

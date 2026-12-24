@@ -17,6 +17,7 @@ import {
   faUsersGear,
 } from "@fortawesome/free-solid-svg-icons";
 import { cn } from "@/lib/utils";
+import { providers } from "@/index";
 import {
   RHActionButton,
   RHAsideStat,
@@ -31,7 +32,6 @@ import {
   RHPagination,
   RHPill,
   RH_SEARCH_BASE,
-  RH_SECTION,
   RHSectionTitle,
   RH_SKELETON,
   RHStatCard,
@@ -62,12 +62,14 @@ export default function AdminAccountsPage() {
     isLoading,
     error,
     enterprises,
+    serviceTypes,
     filters,
     updateFilter,
     resetFilters,
     filteredRows,
     stats,
     getEnterpriseName,
+    getServiceTypeName,
     deleteAdmin,
     currentAdminId,
   } = useAdminsList();
@@ -85,7 +87,13 @@ export default function AdminAccountsPage() {
 
   const roleOptions = useMemo(() => [{ value: "all", title: "Tous les rôles" }, ...ADMIN_ROLE_OPTIONS.map((r) => ({ value: r.value, title: r.label }))], []);
   const entOptions = useMemo(() => [{ value: "all", title: "Toutes les entreprises" }, ...enterprises.map((e) => ({ value: e.id, title: e.name }))], [enterprises]);
-  const hasActiveFilters = filters.search !== "" || filters.role !== "all" || filters.enterpriseId !== "all";
+  const serviceOptions = useMemo(() => {
+    const scoped = filters.enterpriseId === "all"
+      ? serviceTypes
+      : serviceTypes.filter((st) => st.EnterpriseId === Number(filters.enterpriseId));
+    return [{ value: "all", title: "Tous les services" }, ...scoped.map((st) => ({ value: st.id, title: st.name }))];
+  }, [serviceTypes, filters.enterpriseId]);
+  const hasActiveFilters = filters.search !== "" || filters.role !== "all" || filters.enterpriseId !== "all" || filters.serviceTypeId !== "all";
   const columnCount = isPlatformAdmin ? 7 : 6;
 
   if (status === "loading") return <RHPageLoading label="Chargement des comptes administrateurs..." />;
@@ -97,7 +105,7 @@ export default function AdminAccountsPage() {
         <RHHero
           label="Administration"
           title="Comptes administrateurs"
-          description="Créez et gérez les comptes administrateurs, leurs rôles et leurs accès."
+          description="Créez et gérez les comptes administrateurs, leurs rôles et leurs services."
           icon={faUserShield}
           chips={[{ label: "Sécurité & accès", icon: faShieldHalved }, { label: `${stats.total} compte(s)`, icon: faUsersGear, tone: "orange" }]}
           aside={<RHAsideStat label="Comptes actifs" value={stats.active} caption={`sur ${stats.total}`} icon={faUserShield} loading={isLoading} />}
@@ -117,8 +125,13 @@ export default function AdminAccountsPage() {
           <RHSectionTitle
             eyebrow="Recherche & filtres"
             title="Filtrer les comptes"
-            subtitle="Nom, email, rôle, entreprise."
-            aside={<Link href="/dashboard/ADMIN/admins/new" className={RH_BTN_PRIMARY}><FontAwesomeIcon icon={faPlus} />Nouveau compte</Link>}
+            subtitle="Nom, email, rôle, entreprise, service."
+            aside={
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/dashboard/ADMIN/serviceTypes" className={RH_BTN_SECONDARY}><FontAwesomeIcon icon={faBuilding} />Types de services</Link>
+                <Link href="/dashboard/ADMIN/admins/new" className={RH_BTN_PRIMARY}><FontAwesomeIcon icon={faPlus} />Nouveau compte</Link>
+              </div>
+            }
           />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <RHField label="Recherche">
@@ -132,9 +145,29 @@ export default function AdminAccountsPage() {
             </RHField>
             {isPlatformAdmin && (
               <RHField label="Entreprise">
-                <SearchableSelect value={filters.enterpriseId} options={entOptions} onChange={(v) => updateFilter("enterpriseId", v === "all" ? "all" : Number(v))} placeholder="Toutes les entreprises" searchPlaceholder="Rechercher..." className="h-11 py-0" />
+                <SearchableSelect
+                  value={filters.enterpriseId}
+                  options={entOptions}
+                  onChange={(v) => {
+                    updateFilter("enterpriseId", v === "all" ? "all" : Number(v));
+                    updateFilter("serviceTypeId", "all");
+                  }}
+                  placeholder="Toutes les entreprises"
+                  searchPlaceholder="Rechercher..."
+                  className="h-11 py-0"
+                />
               </RHField>
             )}
+            <RHField label="Type de service">
+              <SearchableSelect
+                value={filters.serviceTypeId}
+                options={serviceOptions}
+                onChange={(v) => updateFilter("serviceTypeId", v === "all" ? "all" : Number(v))}
+                placeholder="Tous les services"
+                searchPlaceholder="Rechercher..."
+                className="h-11 py-0"
+              />
+            </RHField>
           </div>
           {hasActiveFilters && (
             <div className="flex justify-end">
@@ -161,7 +194,7 @@ export default function AdminAccountsPage() {
                   <th className={RH_TH}>Rôle</th>
                   <th className={RH_TH}>Contact</th>
                   {isPlatformAdmin && <th className={RH_TH}>Entreprise</th>}
-                  <th className={RH_TH}>Service</th>
+                  <th className={RH_TH}>Type de service</th>
                   <th className={RH_TH}>Statut</th>
                   <th className={`${RH_TH} text-right`}>Actions</th>
                 </tr>
@@ -177,8 +210,12 @@ export default function AdminAccountsPage() {
                   <tr key={r.id} className={RH_TABLE_ROW}>
                     <td className={RH_TD}>
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#359ADE]/10 text-sm font-bold text-[#359ADE]">
-                          {(r.firstname?.[0] || "A").toUpperCase()}{(r.lastname?.[0] || "").toUpperCase()}
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#359ADE]/10 text-sm font-bold text-[#359ADE]">
+                          {r.photo ? (
+                            <img src={`${providers.ImageUrl}/${r.photo}`} alt={r.__displayName} className="h-full w-full object-cover" />
+                          ) : (
+                            r.__displayName.slice(0, 1).toUpperCase() || "A"
+                          )}
                         </div>
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-slate-900 dark:text-white">{r.__displayName}</p>
@@ -186,10 +223,10 @@ export default function AdminAccountsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className={RH_TD}><RHPill tone={roleTone(String(r.adminRole))} dot>{getAdminRoleLabel(String(r.adminRole))}</RHPill></td>
+                    <td className={RH_TD}><RHPill tone={roleTone(String(r.role))} dot>{getAdminRoleLabel(String(r.role))}</RHPill></td>
                     <td className={RH_TD}><div className="min-w-0 text-xs"><p className="truncate text-slate-700 dark:text-slate-200">{r.email || "—"}</p><p className="truncate text-slate-400">{r.phone || ""}</p></div></td>
                     {isPlatformAdmin && <td className={RH_TD}><div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><FontAwesomeIcon icon={faBuilding} className="text-xs text-slate-400" /><span className="max-w-[170px] truncate">{getEnterpriseName(r.EnterpriseId)}</span></div></td>}
-                    <td className={`${RH_TD} max-w-[160px] truncate`}>{r.adminService || "—"}</td>
+                    <td className={`${RH_TD} max-w-[160px] truncate`}>{r.ServiceType?.name || getServiceTypeName(r.ServiceTypeId)}</td>
                     <td className={RH_TD}><RHPill tone={r.__status ? "emerald" : "rose"} dot>{r.__status ? "Actif" : "Inactif"}</RHPill></td>
                     <td className={RH_TD}>
                       <div className="flex items-center justify-end gap-1.5">

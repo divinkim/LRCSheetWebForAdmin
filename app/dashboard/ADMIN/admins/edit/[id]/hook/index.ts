@@ -5,18 +5,29 @@ import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { providers, REQUIRED_ADMIN_ROLES } from "@/index";
 import { useToast } from "@/components/toast";
-import type { AdminAccountDto, AdminAccountResponseDto, AdminAccountsResponseDto, Enterprise, EnterprisesResponseDto } from "@/types/global";
+import type {
+  AdminAccountDto,
+  AdminAccountResponseDto,
+  AdminAccountsResponseDto,
+  Enterprise,
+  EnterprisesResponseDto,
+  ServiceType,
+  ServiceTypesResponseDto,
+  UploadFileResponseDto,
+} from "@/types/global";
 import { ADMIN_ROLE_OPTIONS } from "../../../hook";
 import { EMPTY_ADMIN_INPUTS, type AdminFormInputs } from "../../../new/hook";
 
 export function useEditAdmin() {
   const params = useParams();
-  const id = Number((params as any)?.id);
+  const id = Number((params as { id?: string })?.id);
   const { data: session, status } = useSession();
   const toast = useToast();
 
-  const sessionUser = session?.user as { adminRole?: string; EnterpriseId?: number; MainEnterpriseId?: number; id?: string } | undefined;
-  const adminRole = String(sessionUser?.adminRole ?? "");
+  const sessionUser = session?.user as
+    | { adminRole?: string; role?: string; EnterpriseId?: number; MainEnterpriseId?: number; id?: string }
+    | undefined;
+  const adminRole = String(sessionUser?.role ?? sessionUser?.adminRole ?? "");
   const sessionEnterpriseId = Number(sessionUser?.EnterpriseId ?? 0);
   const sessionMainEnterpriseId = Number(sessionUser?.MainEnterpriseId ?? sessionEnterpriseId);
   const currentAdminId = Number(sessionUser?.id ?? 0);
@@ -25,6 +36,7 @@ export function useEditAdmin() {
   const isPlatformAdmin = adminRole === "SUPER_ADMIN_PLATFORM";
 
   const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
+  const [serviceTypes, setServiceTypes] = useState<ServiceType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [inputs, setInputs] = useState<AdminFormInputs>({ ...EMPTY_ADMIN_INPUTS });
@@ -40,8 +52,9 @@ export function useEditAdmin() {
     (async () => {
       try {
         setLoading(true);
-        const [entRes, adminsRes] = await Promise.allSettled([
+        const [entRes, stRes, adminsRes] = await Promise.allSettled([
           providers.API.getAll<EnterprisesResponseDto>(providers.APIUrl, "enterprises", null),
+          providers.API.getAll<ServiceTypesResponseDto>(providers.APIUrl, "service-types", null),
           providers.API.getAll<AdminAccountsResponseDto>(providers.APIUrl, "admins", null),
         ]);
         if (cancelled) return;
@@ -50,8 +63,25 @@ export function useEditAdmin() {
           const all = entRes.value.data ?? [];
           const scoped = isPlatformAdmin
             ? all
-            : all.filter((e) => e.id === sessionEnterpriseId || e.id === sessionMainEnterpriseId || e.MainEnterpriseId === sessionEnterpriseId || e.MainEnterpriseId === sessionMainEnterpriseId);
+            : all.filter(
+                (e) =>
+                  e.id === sessionEnterpriseId ||
+                  e.id === sessionMainEnterpriseId ||
+                  e.MainEnterpriseId === sessionEnterpriseId ||
+                  e.MainEnterpriseId === sessionMainEnterpriseId
+              );
           setEnterprises(scoped);
+        }
+
+        const scopedEnterprises = entRes.status === "fulfilled" ? (entRes.value.data ?? []) : [];
+        const allowedIds = new Set(scopedEnterprises.map((e) => e.id));
+        if (!isPlatformAdmin) {
+          if (sessionEnterpriseId) allowedIds.add(sessionEnterpriseId);
+          if (sessionMainEnterpriseId) allowedIds.add(sessionMainEnterpriseId);
+        }
+        if (stRes.status === "fulfilled") {
+          const raw = stRes.value.data ?? [];
+          setServiceTypes(isPlatformAdmin ? raw : raw.filter((st) => allowedIds.has(Number(st.EnterpriseId))));
         }
 
         if (adminsRes.status === "fulfilled") {
@@ -61,15 +91,15 @@ export function useEditAdmin() {
             return;
           }
           setInputs({
-            firstname: String(target.firstname ?? ""),
-            lastname: String(target.lastname ?? ""),
+            fullname: String(target.fullname ?? target.firstname ?? ""),
             email: String(target.email ?? ""),
             phone: String(target.phone ?? ""),
             password: "",
-            adminRole: String(target.adminRole ?? target.role ?? "ENTERPRISE_ADMIN"),
-            adminService: String(target.adminService ?? ""),
+            photo: String(target.photo ?? ""),
+            role: String(target.role ?? target.adminRole ?? "ENTERPRISE_ADMIN"),
             EnterpriseId: target.EnterpriseId != null ? Number(target.EnterpriseId) : null,
-            MainEnterpriseId: target.MainEnterpriseId != null ? Number(target.MainEnterpriseId) : null,
+            ServiceTypeId: target.ServiceTypeId != null ? Number(target.ServiceTypeId) : null,
+            status: typeof target.status === "boolean" ? target.status : String(target.status ?? "1") === "1",
           });
         } else {
           toast.error("Erreur", "Impossible de charger le compte administrateur.");
@@ -91,21 +121,43 @@ export function useEditAdmin() {
   }, [isPlatformAdmin]);
 
   const enterpriseOptions = useMemo(() => enterprises.map((e) => ({ value: e.id, title: e.name })), [enterprises]);
+  const serviceTypeOptions = useMemo(
+    () =>
+      serviceTypes
+        .filter((st) => inputs.EnterpriseId == null || st.EnterpriseId === Number(inputs.EnterpriseId))
+        .map((st) => ({ value: st.id, title: st.name })),
+    [serviceTypes, inputs.EnterpriseId]
+  );
 
-  const setField = (key: keyof AdminFormInputs, value: any) => {
+  const setField = <K extends keyof AdminFormInputs>(key: K, value: AdminFormInputs[K]) => {
     setInputs((prev: AdminFormInputs) => {
       const next = { ...prev, [key]: value };
       if (key === "EnterpriseId") {
-        const selected = enterprises.find((e) => e.id === Number(value));
-        next.MainEnterpriseId = selected?.MainEnterpriseId ?? Number(value) ?? prev.MainEnterpriseId;
+        const currentServiceType = serviceTypes.find((st) => st.id === Number(prev.ServiceTypeId));
+        next.ServiceTypeId = currentServiceType && currentServiceType.EnterpriseId === Number(value) ? prev.ServiceTypeId : null;
       }
       return next;
     });
   };
 
+  const uploadPhoto = async (file: File) => {
+    try {
+      const res = await providers.API.post<UploadFileResponseDto>(providers.APIUrl, "media/upload-single", null, { file });
+      setField("photo", res.filename ?? "");
+      toast.success("Photo téléversée", "La photo a été mise à jour.");
+    } catch (e) {
+      toast.error("Erreur", e instanceof Error ? e.message : "Impossible de téléverser la photo.");
+    }
+  };
+
   const handleSubmit = async () => {
     if (!canAccess) { toast.error("Accès restreint", "Action non autorisée."); return false; }
-    const required: Record<string, any> = { "Prénom": inputs.firstname, "Nom": inputs.lastname, "Email": inputs.email, "Rôle": inputs.adminRole, "Entreprise": inputs.EnterpriseId };
+    const required: Record<string, string | number | null | undefined> = {
+      "Nom complet": inputs.fullname,
+      "Email": inputs.email,
+      "Rôle": inputs.role,
+      "Entreprise": inputs.EnterpriseId,
+    };
     for (const [label, value] of Object.entries(required)) {
       if (!String(value ?? "").trim()) { toast.info("Champ obligatoire", `Le champ "${label}" est requis.`); return false; }
     }
@@ -115,14 +167,14 @@ export function useEditAdmin() {
     }
 
     const payload: AdminAccountDto = {
-      firstname: inputs.firstname.trim(),
-      lastname: inputs.lastname.trim(),
+      fullname: inputs.fullname.trim(),
       email: inputs.email.trim(),
       phone: inputs.phone.trim(),
-      adminRole: inputs.adminRole,
-      adminService: inputs.adminService.trim(),
-      EnterpriseId: inputs.EnterpriseId ? Number(inputs.EnterpriseId) : null,
-      MainEnterpriseId: inputs.MainEnterpriseId ? Number(inputs.MainEnterpriseId) : (inputs.EnterpriseId ? Number(inputs.EnterpriseId) : null),
+      photo: inputs.photo || null,
+      role: inputs.role,
+      EnterpriseId: Number(inputs.EnterpriseId),
+      ServiceTypeId: inputs.ServiceTypeId ? Number(inputs.ServiceTypeId) : null,
+      status: inputs.status,
     };
     if (inputs.password.trim()) payload.password = inputs.password;
 
@@ -140,5 +192,21 @@ export function useEditAdmin() {
     }
   };
 
-  return { id, status, canAccess, isPlatformAdmin, enterpriseOptions, roleOptions, inputs, setField, isLoading, loading, handleSubmit, found, currentAdminId };
+  return {
+    id,
+    status,
+    canAccess,
+    isPlatformAdmin,
+    enterpriseOptions,
+    serviceTypeOptions,
+    roleOptions,
+    inputs,
+    setField,
+    uploadPhoto,
+    isLoading,
+    loading,
+    handleSubmit,
+    found,
+    currentAdminId,
+  };
 }

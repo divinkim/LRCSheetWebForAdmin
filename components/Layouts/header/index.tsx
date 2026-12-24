@@ -9,9 +9,11 @@ import { UserInfo } from "./user-info";
 import { ImageUrl, providers } from "@/index";
 import { useSession } from "next-auth/react";
 import { REQUIRED_ADMIN_ROLES } from "@/index";
-type User = {
-  image: string | null;
-  fullName: string | null;
+
+type AdminInfo = {
+  photo: string | null;
+  fullname: string | null;
+  adminRole: string | null
 };
 
 function getGreeting() {
@@ -41,9 +43,10 @@ function getInitials(name: string | null) {
 
 export function Header() {
   const { toggleSidebar, isMobile } = useSidebarContext();
-  const [userInfo, setUserInfo] = useState<User>({
-    image: null,
-    fullName: null,
+  const [adminInfo, setAdminInfo] = useState<AdminInfo>({
+    photo: "",
+    fullname: "",
+    adminRole: ""
   });
   const [imageFailed, setImageFailed] = useState(false);
   const [greeting, setGreeting] = useState("Bonjour");
@@ -52,19 +55,21 @@ export function Header() {
   useEffect(() => {
     (() => {
       if (!session?.user) return;
-      const adminRole = String((session?.user as any)?.adminRole)
-      const image = session?.user.image || null
+      const adminRole = String((session?.user as any)?.adminRole);
+      const photo = String((session?.user as any)?.photo);
+      const fullname = String((session?.user as any)?.fullname);
       console.log(session)
-      setUserInfo({
-        image,
-        fullName: getAdminRole(adminRole),
+      setAdminInfo({
+        photo,
+        fullname,
+        adminRole
       });
       setGreeting(getGreeting());
     })()
 
   }, [session]);
-
-  const showPhoto = userInfo.image && !imageFailed;
+  
+  const showPhoto = adminInfo.photo && !imageFailed;
 
   return (
     <header className="no-print sticky top-0 z-30 w-full border-b border-slate-200/70  backdrop-blur-xl backdrop-saturate-150 bg-white dark:border-slate-700/50 dark:bg-slate-900/70 dark:supports-[backdrop-filter]:bg-slate-900/60">
@@ -102,14 +107,14 @@ export function Header() {
               <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white ring-2 ring-white dark:bg-slate-900 dark:ring-slate-900">
                 {showPhoto ? (
                   <img
-                    src={`${ImageUrl}/${userInfo.image}`}
-                    alt={`Photo de ${userInfo.fullName}`}
+                    src={`${ImageUrl}/${adminInfo.photo}`}
+                    alt={`Photo de ${adminInfo.fullname}`}
                     className="h-full w-full object-cover"
                     onError={() => setImageFailed(true)}
                   />
                 ) : (
                   <span className="bg-gradient-to-br from-slate-700 to-slate-900 bg-clip-text text-sm font-semibold text-transparent dark:from-slate-100 dark:to-slate-300">
-                    {getInitials(userInfo.fullName)}
+                    {getInitials(adminInfo.fullname)}
                   </span>
                 )}
               </div>
@@ -125,7 +130,7 @@ export function Header() {
           <div className="flex flex-col leading-tight">
             <div className="flex items-center gap-2">
               <span className="text-[15px] font-semibold tracking-tight text-slate-800 dark:text-white">
-                {greeting}, {userInfo.fullName || "Service Admin"}
+                {greeting} {adminInfo.fullname}, {getAdminRole(String(adminInfo.adminRole))}
               </span>
               {/* <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-amber-500/30">
                 <svg

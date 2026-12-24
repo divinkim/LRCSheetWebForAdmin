@@ -45,6 +45,7 @@ import {
   faLocationDot,
   faList,
   faUsersGear,
+  faLayerGroup,
 } from "@fortawesome/free-solid-svg-icons";
 
 import { useSession } from "next-auth/react";
@@ -303,6 +304,7 @@ export function SidebarHook() {
           { title: "Rapports", href: "/dashboard/ADMIN/reporting", icon: faFileLines, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Nouveau compte admin", href: "/dashboard/ADMIN/admins/new", icon: faUserPlus, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Comptes administrateurs", href: "/dashboard/ADMIN/admins", icon: faUsersGear, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Types de services", href: "/dashboard/ADMIN/serviceTypes", icon: faLayerGroup, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Nouveau type de contrat", href: "/dashboard/ADMIN/contractType/new", icon: faFileContract, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Liste des types de contrat", href: "/dashboard/ADMIN/contractType/list", icon: faFileLines, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Nouveau contrat", href: "/dashboard/ADMIN/contract/new", icon: faFileContract, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },

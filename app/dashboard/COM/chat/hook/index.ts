@@ -136,7 +136,14 @@ export const useCollaboratorsChat = () => {
         const filteredAdmins = admins.filter(
           (a) => a?.Enterprise?.MainEnterpriseId === currentEnterpriseId
         );
-        setInitialCollaborators([...users, ...filteredAdmins]);
+        const mappedAdmins: Collaborator[] = filteredAdmins.map((a) => ({
+          id: a.id,
+          firstname: a.fullname || a.email,
+          email: a.email,
+          photo: a.photo ?? undefined,
+          role: a.role,
+        }));
+        setInitialCollaborators([...users, ...mappedAdmins]);
       } catch (err) {
         console.error('Erreur récupération collaborateurs :', err);
       }

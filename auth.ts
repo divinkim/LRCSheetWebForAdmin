@@ -51,18 +51,24 @@ export const authOptions = {
                         }
                     );
 
+                    const fullname = res.admin.fullname ?? `${res.admin.firstname ?? ""} ${res.admin.lastname ?? ""}`.trim();
+                    const role = res.admin.role ?? res.admin.adminRole ?? "ENTERPRISE_ADMIN";
                     return {
-                        id: res.admin.id.toString(),
-                        firstname: res.admin.firstname,
-                        lastname: res.admin.lastname,
+                        id: String(res.admin.id),
+                        fullname,
+                        // firstname: res.admin.firstname ?? fullname.split(" ")[0] ?? "",
+                        // lastname: res.admin.lastname ?? fullname.split(" ").slice(1).join(" "),
                         email: res.admin.email,
-                        image: res.admin.image,
+                        photo: res.admin.photo ?? res.admin.image ?? null,
+                        image: res.admin.image ?? res.admin.photo ?? null,
                         authToken: res.admin.authToken,
                         refreshToken: res.admin.refreshToken,
-                        adminRole: res.admin.adminRole,
+                        role,
+                        adminRole: role,
                         EnterpriseId: res.admin.EnterpriseId,
-                        adminService: res.admin.adminService,
-                        MainEnterpriseId: res.admin.MainEnterpriseId
+                        MainEnterpriseId: res.admin.Enterprise?.MainEnterpriseId ?? res.admin.EnterpriseId,
+                        ServiceTypeId: res.admin.ServiceTypeId ?? null,
+                        status: res.admin.status ?? true
                     };
                 } catch (error) {
                     throw new Error(
@@ -80,14 +86,18 @@ export const authOptions = {
                 return {
                     ...token,
                     id: user.id,
+                    fullname: user.fullname,
                     firstname: user.firstname,
                     lastname: user.lastname,
+                    photo: user.photo,
                     authToken: user.authToken,
                     refreshToken: user.refreshToken,
-                    adminRole: user.adminRole,
+                    role: user.role,
+                    adminRole: user.role ?? user.adminRole,
                     EnterpriseId: user.EnterpriseId,
                     MainEnterpriseId: user.MainEnterpriseId,
-                    adminService: user.adminService,
+                    ServiceTypeId: user.ServiceTypeId,
+                    status: user.status,
                     //DÉFINITION DE L'EXPIRATION : 10 min à partir de maintenant
                     authTokenExpiresIn: Date.now() + 60 * 60 * 1000,
                 };
@@ -104,14 +114,18 @@ export const authOptions = {
                 session.user = {
                     ...session.user,
                     id: token.id,
+                    fullname: token.fullname,
                     firstname: token.firstname,
                     lastname: token.lastname,
+                    photo: token.photo,
                     authToken: token.authToken,
                     refreshToken: token.refreshToken,
+                    role: token.role,
                     adminRole: token.adminRole,
                     EnterpriseId: token.EnterpriseId,
-                    adminService: token.adminService,
                     MainEnterpriseId: token.MainEnterpriseId,
+                    ServiceTypeId: token.ServiceTypeId,
+                    status: token.status,
                 };
                 //Erreur de refresh à la session pour que le client sache quand déconnecter
                 session.error = token.error;
