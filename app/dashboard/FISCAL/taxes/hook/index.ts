@@ -26,6 +26,7 @@ export const FISCAL_TAX_TYPES: { value: FiscalDeclarationType; label: string }[]
   { value: "PATENTE", label: "Patente" },
   { value: "CAC", label: "Centimes additionnels communaux" },
   { value: "RETENUE_SOURCE", label: "Retenue à la source" },
+  { value: "IMPOT", label: "Impôt" },
   { value: "OTHER", label: "Autre" },
 ];
 
@@ -58,7 +59,7 @@ export const DEFAULT_TAX_FILTERS: FiscalTaxFilters = {
   enterpriseId: "all",
 };
 
-export const getTaxTypeLabel = (value: string) => FISCAL_TAX_TYPES.find((t) => t.value === value)?.label ?? "Autre";
+export const getTaxTypeLabel = (value: string) => FISCAL_TAX_TYPES.find((t) => t.value === value)?.label ?? (value || "Autre");
 export const getTaxFrequencyLabel = (value: string) => FISCAL_TAX_FREQUENCIES.find((f) => f.value === value)?.label ?? "—";
 export const getTaxStatusLabel = (value: string) => FISCAL_TAX_STATUSES.find((s) => s.value === value)?.label ?? "Inactive";
 

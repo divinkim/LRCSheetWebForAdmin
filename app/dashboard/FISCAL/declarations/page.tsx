@@ -15,8 +15,8 @@ import { DeclarationFormModal } from "./components/DeclarationFormModal";
 import SearchableSelect from "@/components/SearchAbaleSelect";
 
 const PAGE_SIZE = 10;
-const STATUS_TONES: Record<FiscalDeclarationStatus, RHTone> = { PAID: "emerald", DECLARED: "blue", DRAFT: "slate", OVERDUE: "rose" };
-const TYPE_ICONS: Record<string, IconDefinition> = { TVA: faCalculator, IS: faLandmark, IRPP: faFileInvoice, CNPS: faBuilding, CFP: faChartPie, PATENTE: faFileInvoice, CAC: faChartPie, RETENUE_SOURCE: faSackDollar, OTHER: faFileInvoice };
+const STATUS_TONES: Record<FiscalDeclarationStatus, RHTone> = { PAID: "emerald", DECLARED: "blue", PENDING: "amber", DRAFT: "slate", OVERDUE: "rose" };
+const TYPE_ICONS: Record<string, IconDefinition> = { TVA: faCalculator, IS: faLandmark, IRPP: faFileInvoice, CNPS: faBuilding, CFP: faChartPie, PATENTE: faFileInvoice, CAC: faChartPie, RETENUE_SOURCE: faSackDollar, IMPOT: faLandmark, OTHER: faFileInvoice };
 
 const formatNumber = (v: number) => new Intl.NumberFormat("fr-FR").format(Number.isFinite(v) ? v : 0);
 const formatAmount = (v: number) => `${formatNumber(v)} ${FISCAL_CURRENCY}`;

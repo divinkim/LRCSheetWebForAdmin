@@ -46,6 +46,7 @@ import {
   faList,
   faUsersGear,
   faLayerGroup,
+  faScaleBalanced,
 } from "@fortawesome/free-solid-svg-icons";
 
 import { useSession } from "next-auth/react";
@@ -318,6 +319,8 @@ export function SidebarHook() {
       {
         title: "💰 Comptabilité",
         ItemLists: [
+          { title: "Synthèse comptable & fiscale", href: "/dashboard/COMPTA/overview", icon: faScaleBalanced, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Journal comptable", href: "/dashboard/COMPTA/journal", icon: faCalculator, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Liste des salaires", href: "/dashboard/COMPTA/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Bulletin de paie", href: "/dashboard/COMPTA/salary/details", icon: faReceipt, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
@@ -327,6 +330,8 @@ export function SidebarHook() {
       {
         title: "📊 Fiscalité",
         ItemLists: [
+          { title: "Échéancier fiscal", href: "/dashboard/FISCAL/calendar", icon: faCalendarDays, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Rapports & bilan", href: "/dashboard/FISCAL/reports", icon: faChartPie, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Déclarations fiscales", href: "/dashboard/FISCAL/declarations", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Taxes & obligations", href: "/dashboard/FISCAL/taxes", icon: faLandmark, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],

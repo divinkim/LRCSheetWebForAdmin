@@ -23,7 +23,7 @@ const build = (entry: FiscalDeclaration | null | undefined, enterprises: Enterpr
     authority: entry.authority ?? "", note: entry.note ?? "", EnterpriseId: String(entry.EnterpriseId),
   };
   const fallback = defaultEnterpriseId ?? enterprises[0]?.id ?? null;
-  return { reference: "", type: "TVA", period: "", dueDate: new Date().toISOString().slice(0, 10), amount: "", penaltyAmount: "", status: "DRAFT", authority: "", note: "", EnterpriseId: fallback ? String(fallback) : "" };
+  return { reference: "", type: "TVA", period: "", dueDate: new Date().toISOString().slice(0, 10), amount: "", penaltyAmount: "", status: "PENDING", authority: "", note: "", EnterpriseId: fallback ? String(fallback) : "" };
 };
 
 export function DeclarationFormModal({ mode, entry, enterprises, isPlatformAdmin, isSaving = false, defaultEnterpriseId, onClose, onSubmit }: {
@@ -54,7 +54,7 @@ export function DeclarationFormModal({ mode, entry, enterprises, isPlatformAdmin
     setErrors([]);
     onSubmit({
       reference: form.reference.trim(), type: form.type, period: form.period.trim(), dueDate: form.dueDate,
-      amount: Number(form.amount || 0), penaltyAmount: Number(form.penaltyAmount || 0), status: form.status,
+      amount: String(form.amount || 0), penaltyAmount: form.penaltyAmount ? String(form.penaltyAmount) : null, status: form.status,
       authority: form.authority.trim(), note: form.note.trim(), EnterpriseId: Number(form.EnterpriseId) || null,
     }, mode === "edit" ? entry?.id : undefined);
   };

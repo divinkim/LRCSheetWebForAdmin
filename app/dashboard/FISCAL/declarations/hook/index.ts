@@ -32,11 +32,13 @@ export const FISCAL_DECLARATION_TYPES: { value: FiscalDeclarationType; label: st
   { value: "PATENTE", label: "Patente" },
   { value: "CAC", label: "Centimes additionnels communaux" },
   { value: "RETENUE_SOURCE", label: "Retenue à la source" },
+  { value: "IMPOT", label: "Impôt" },
   { value: "OTHER", label: "Autre" },
 ];
 
 export const FISCAL_DECLARATION_STATUSES: { value: FiscalDeclarationStatus; label: string }[] = [
   { value: "DRAFT", label: "Brouillon" },
+  { value: "PENDING", label: "En attente" },
   { value: "DECLARED", label: "Déclarée" },
   { value: "PAID", label: "Payée" },
   { value: "OVERDUE", label: "En retard" },
@@ -61,10 +63,10 @@ export const DEFAULT_FISCAL_FILTERS: FiscalDeclarationFilters = {
 };
 
 export const getFiscalTypeLabel = (value: string) =>
-  FISCAL_DECLARATION_TYPES.find((t) => t.value === value)?.label ?? "Autre";
+  FISCAL_DECLARATION_TYPES.find((t) => t.value === value)?.label ?? (value || "Autre");
 
 export const getFiscalStatusLabel = (value: string) =>
-  FISCAL_DECLARATION_STATUSES.find((s) => s.value === value)?.label ?? "Brouillon";
+  FISCAL_DECLARATION_STATUSES.find((s) => s.value === value)?.label ?? (value || "Brouillon");
 
 const getDate = (value: string) => {
   if (!value) return null;
@@ -98,7 +100,7 @@ const normalize = (e: Partial<FiscalDeclaration>): NormalizedFiscalDeclaration =
   dueDate: String(e.dueDate ?? ""),
   amount: Number(e.amount ?? 0),
   penaltyAmount: Number(e.penaltyAmount ?? 0),
-  status: (e.status ?? "DRAFT") as FiscalDeclarationStatus,
+  status: (e.status ?? "PENDING") as FiscalDeclarationStatus,
   authority: String(e.authority ?? ""),
   note: String(e.note ?? ""),
   EnterpriseId: Number(e.EnterpriseId ?? 0),
@@ -224,7 +226,7 @@ export function useFiscalDeclarations() {
     for (const e of filteredEntries) {
       total += e.amount + e.penaltyAmount;
       if (e.status === "PAID") paid += e.amount + e.penaltyAmount;
-      if (e.status === "DECLARED" || e.status === "DRAFT") pending += e.amount + e.penaltyAmount;
+      if (e.status === "DECLARED" || e.status === "DRAFT" || e.status === "PENDING") pending += e.amount + e.penaltyAmount;
       if (e.status === "OVERDUE") overdue += e.amount + e.penaltyAmount;
     }
     return { total: Math.round(total), paid: Math.round(paid), pending: Math.round(pending), overdue: Math.round(overdue), count: filteredEntries.length };

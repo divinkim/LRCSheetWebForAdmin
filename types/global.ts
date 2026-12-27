@@ -956,9 +956,16 @@ export type FiscalDeclarationType =
     | "PATENTE"
     | "CAC"
     | "RETENUE_SOURCE"
-    | "OTHER";
+    | "IMPOT"
+    | "OTHER"
+    | (string & {});
 
-export type FiscalDeclarationStatus = "DRAFT" | "DECLARED" | "PAID" | "OVERDUE";
+export type FiscalDeclarationStatus =
+    | "DRAFT"
+    | "PENDING"
+    | "DECLARED"
+    | "PAID"
+    | "OVERDUE";
 
 export interface FiscalDeclaration {
     id: number;
@@ -984,7 +991,7 @@ export type FiscalDeclarationDto = {
     period: string;
     dueDate: string;
     amount: number | string;
-    penaltyAmount?: number | string;
+    penaltyAmount?: number | string | null;
     status: FiscalDeclarationStatus;
     authority?: string;
     note?: string;
@@ -1027,7 +1034,7 @@ export type FiscalTaxDto = {
     name: string;
     code?: string;
     type: FiscalDeclarationType;
-    rate?: number | string;
+    rate?: number | string | null;
     frequency: FiscalTaxFrequency;
     authority?: string;
     description?: string;
@@ -1227,4 +1234,87 @@ export type StockMovementDto = {
 
 export type StockMovementsResponseDto = { message: string; data: StockMovement[]; };
 export type StockMovementResponseDto = { message: string; data: StockMovement; };
+
+export type AccountingJournalSource = "EXPENSE" | "FISCAL_DECLARATION" | "SALE";
+export type AccountingEntryDirection = "DEBIT" | "CREDIT";
+
+export interface AccountingJournalEntry {
+    id: string;
+    source: AccountingJournalSource;
+    sourceId: number;
+    date: string;
+    timestamp: number;
+    reference: string;
+    label: string;
+    category: string;
+    direction: AccountingEntryDirection;
+    amount: number;
+    status: string;
+    EnterpriseId: number;
+    note: string;
+}
+
+export interface AccountingFilters {
+    search: string;
+    source: AccountingJournalSource | "all";
+    status: string;
+    month: number | "all";
+    year: number | "all";
+    enterpriseId: number | "all";
+    type: string;
+}
+
+export interface AccountingBreakdownItem {
+    value: string;
+    label: string;
+    amount: number;
+    penalty?: number;
+    count?: number;
+    percentage: number;
+}
+
+export interface AccountingMonthlyPoint {
+    month: number;
+    year: number;
+    label: string;
+    revenue: number;
+    expenses: number;
+    fiscal: number;
+}
+
+export interface AccountingSummary {
+    revenue: number;
+    expenses: number;
+    fiscalCharges: number;
+    fiscalPaid: number;
+    fiscalPending: number;
+    fiscalOverdue: number;
+    penalties: number;
+    netResult: number;
+    payrollEstimate: number;
+    expensesPaid: number;
+    expensesPending: number;
+    activeTaxes: number;
+    salariesCount: number;
+    declarationCount: number;
+    expenseCount: number;
+    saleCount: number;
+}
+
+export type FiscalDeadlineBucket = "OVERDUE" | "SOON" | "LATER" | "SETTLED";
+
+export interface FiscalDeadline {
+    id: number;
+    reference: string;
+    type: FiscalDeclarationType;
+    period: string;
+    dueDate: string;
+    amount: number;
+    penaltyAmount: number;
+    status: FiscalDeclarationStatus;
+    authority: string;
+    EnterpriseId: number;
+    daysUntil: number;
+    bucket: FiscalDeadlineBucket;
+}
 

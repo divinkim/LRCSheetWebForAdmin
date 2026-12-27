@@ -39,7 +39,7 @@ export function TaxFormModal({ mode, entry, enterprises, isPlatformAdmin, isSavi
     if (!form.EnterpriseId) errs.push("L'entreprise est obligatoire.");
     if (errs.length) { setErrors(errs); return; }
     setErrors([]);
-    onSubmit({ name: form.name.trim(), code: form.code.trim(), type: form.type, rate: form.rate === "" ? "" : Number(form.rate), frequency: form.frequency, authority: form.authority.trim(), description: form.description.trim(), status: form.status, EnterpriseId: Number(form.EnterpriseId) || null }, mode === "edit" ? entry?.id : undefined);
+    onSubmit({ name: form.name.trim(), code: form.code.trim(), type: form.type, rate: form.rate === "" ? null : form.rate, frequency: form.frequency, authority: form.authority.trim(), description: form.description.trim(), status: form.status, EnterpriseId: Number(form.EnterpriseId) || null }, mode === "edit" ? entry?.id : undefined);
   };
 
   const title = mode === "edit" ? "Modifier la taxe" : "Nouvelle taxe / obligation";
