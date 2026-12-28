@@ -75,8 +75,8 @@ const getDeductionPercent = (attendance: AttendanceListDto, monthIndex: number) 
 
   const arrival = toHHmm(attendance.arrivalTime, "");
   const departure = toHHmm(attendance.departureTime, "");
-  const start = toHHmm(attendance.Planning?.startTime, "00:00");
-  const end = toHHmm(attendance.Planning?.endTime, "00:00");
+  const start = attendance.Planning?.startTime?.split("T")[1]?.slice(0, 5);
+  const end = attendance.Planning?.endTime?.split("T")[1]?.slice(0, 5);
   const arrivalMinutes = Number(arrival.split(":")[1] || 0);
   const lateLimit = `${start.slice(0, 2)}:30`;
 
@@ -88,7 +88,6 @@ const getDeductionPercent = (attendance: AttendanceListDto, monthIndex: number) 
 
   const leftEarly = Boolean(departure && departure !== "--") && departure < end;
   if (
-    monthIndex >= 4 &&
     attendance.status === "A temps" &&
     leftEarly &&
     attendance.isConfirmedReason !== "ACCEPTED"

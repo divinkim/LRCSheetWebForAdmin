@@ -11,9 +11,7 @@ import {
   faCheckCircle,
   faChevronDown,
   faChevronUp,
-  faClock,
   faFileDownload,
-  faIdBadge,
   faInfoCircle,
   faMoneyBillWave,
   faPrint,
@@ -30,11 +28,6 @@ import {
   RH_CARD,
   RH_SEARCH_BASE,
   RH_SELECT_BASE,
-  RH_TABLE,
-  RH_TABLE_HEAD,
-  RH_TH,
-  RH_TABLE_ROW,
-  RH_TD,
   RH_SKELETON,
   RH_BTN_PRIMARY,
   RH_BTN_SECONDARY,
@@ -43,8 +36,6 @@ import {
   RHSectionTitle,
   RHStatCard,
   RHField,
-  RHEmptyState,
-  RHPill,
 } from "@/app/dashboard/ADMIN/_ui";
 import {
   PAYSLIP_CURRENCY,
@@ -67,11 +58,18 @@ const formatDate = (value: string) => {
 
 const escapeCSV = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
-const statusTone = (status: string) => {
-  if (status === "Absent") return "rose" as const;
-  if (status === "En retard") return "orange" as const;
-  return "emerald" as const;
+const statusBadgeClass = (status: string) => {
+  if (status === "Absent") return "border-rose-200 bg-rose-50 text-rose-700";
+  if (status === "En retard") return "border-amber-200 bg-amber-50 text-amber-700";
+  return "border-emerald-200 bg-emerald-50 text-emerald-700";
 };
+
+const formatPeriodDate = (date: Date) =>
+  date.toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
 export default function SalaryDetailsPage() {
   const router = useRouter();
@@ -183,6 +181,16 @@ export default function SalaryDetailsPage() {
     ? `${selectedUser.lastname ?? ""} ${selectedUser.firstname ?? ""}`.trim() || "Employé"
     : "Employé";
   const periodLabel = `${PAYSLIP_MONTHS[selectedMonth - 1]} ${selectedYear}`;
+  const periodRangeLabel = `Du ${formatPeriodDate(
+    new Date(selectedYear, selectedMonth - 1, 1)
+  )} au ${formatPeriodDate(new Date(selectedYear, selectedMonth, 0))}`;
+  const contractStartLabel = selectedUser?.Contract?.startDate
+    ? formatDate(selectedUser.Contract.startDate)
+    : "-";
+  const contractTypeLabel =
+    selectedUser?.ContractType?.title ??
+    selectedUser?.Contract?.ContractType?.title ??
+    "-";
 
   if (status === "loading" || loading) {
     return (
@@ -211,7 +219,9 @@ export default function SalaryDetailsPage() {
         @media print {
           html,
           body {
+            width: 100% !important;
             background: #ffffff !important;
+            color: #0f172a !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -228,15 +238,43 @@ export default function SalaryDetailsPage() {
             border-radius: 0 !important;
             overflow: visible !important;
             background: #ffffff !important;
+            color: #0f172a !important;
+          }
+          .print-inner {
+            padding: 7px 0 !important;
+          }
+          .print-header {
+            padding: 0 0 10px 0 !important;
+          }
+          .print-annex {
+            padding: 0 !important;
+            border-top: none !important;
+            background: #ffffff !important;
+          }
+          .print-break-before {
+            break-before: page;
+            page-break-before: always;
+          }
+          .print-avoid-break {
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
           .print-page table {
             min-width: 0 !important;
             width: 100% !important;
+            border-collapse: collapse !important;
             font-size: 10px !important;
+          }
+          .print-page thead {
+            display: table-header-group;
+          }
+          .print-page tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
           .print-page th,
           .print-page td {
-            padding: 4px 6px !important;
+            padding: 5px 7px !important;
           }
           .print-page img {
             max-width: 100%;
@@ -245,8 +283,8 @@ export default function SalaryDetailsPage() {
             overflow: visible !important;
           }
           @page {
-            size: A4;
-            margin: 12mm;
+            size: A4 portrait;
+            margin: 11mm 12mm;
           }
         }
       `}</style>
@@ -452,14 +490,14 @@ export default function SalaryDetailsPage() {
         </section>
 
         {error && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
+          <div className="no-print rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300">
             <FontAwesomeIcon icon={faInfoCircle} className="mr-2" />
             {error}
           </div>
         )}
 
         {!selectedUser ? (
-          <div className={`${RH_CARD} p-10 text-center`}>
+          <div className={`${RH_CARD} no-print p-10 text-center`}>
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#359ADE]/10 text-[#359ADE]">
               <FontAwesomeIcon icon={faUsers} className="text-xl" />
             </div>
@@ -503,288 +541,525 @@ export default function SalaryDetailsPage() {
               />
             </section>
 
-            <article className={`${RH_CARD} print-page overflow-hidden`}>
-              <div className="flex flex-col justify-between gap-6 border-b border-slate-200 p-6 sm:p-8 lg:flex-row lg:items-start dark:border-white/[0.07]">
+            <article className="print-page overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_10px_35px_rgba(16,36,62,0.08)]">
+              <div className="flex h-1.5 w-full">
+                <div className="w-1/3 bg-[#359ADE]" />
+                <div className="w-1/3 bg-[#FFAB02]" />
+                <div className="w-1/3 bg-[#359ADE]/40" />
+              </div>
+
+              <div className="print-header flex flex-col justify-between gap-6 border-b-2 border-[#10243E] p-6 sm:flex-row sm:items-start sm:p-7">
                 <div className="flex min-w-0 items-start gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#10243E] text-[#FFAB02]">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 text-[#359ADE]">
                     {enterprise?.logo ? (
                       <img
                         src={`${providers.ImageUrl}/${enterprise.logo}`}
                         alt={enterprise.name ?? "Entreprise"}
-                        className="h-full w-full rounded-2xl object-cover"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
-                      <FontAwesomeIcon icon={faBuilding} className="text-xl" />
+                      <FontAwesomeIcon icon={faBuilding} className="text-2xl" />
                     )}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#359ADE] dark:text-[#8ccfff]">
-                      Entreprise
-                    </p>
-                    <h2 className="mt-1 break-words text-xl font-bold text-slate-900 dark:text-white">
+                  <div className="min-w-0 text-xs text-slate-600">
+                    <h2 className="text-xl font-extrabold leading-tight text-[#10243E]">
                       {enterprise?.name ?? "Entreprise"}
                     </h2>
-                    <div className="mt-2 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {(enterprise?.legalForm || enterprise?.activityDomain) && (
+                      <p className="mt-1 font-medium text-slate-700">
+                        {[enterprise?.legalForm, enterprise?.activityDomain]
+                          .filter(Boolean)
+                          .join(" - ")}
+                      </p>
+                    )}
+                    <div className="mt-2 space-y-0.5">
                       {enterprise?.address && <p>{enterprise.address}</p>}
-                      {enterprise?.phone && <p>{enterprise.phone}</p>}
-                      {enterprise?.email && <p>{enterprise.email}</p>}
+                      {(enterprise?.phone || enterprise?.email) && (
+                        <p>
+                          {enterprise?.phone}
+                          {enterprise?.phone && enterprise?.email ? " - " : ""}
+                          {enterprise?.email}
+                        </p>
+                      )}
+                      {(enterprise?.rccm || enterprise?.nui) && (
+                        <p className="font-semibold text-slate-700">
+                          {enterprise?.rccm ? `RCCM : ${enterprise.rccm}` : ""}
+                          {enterprise?.rccm && enterprise?.nui ? "  |  " : ""}
+                          {enterprise?.nui ? `NUI : ${enterprise.nui}` : ""}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="shrink-0 text-left lg:text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                    Bulletin de paie
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
-                    {periodLabel}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Réf. BP-{String(selectedUser.id).padStart(4, "0")}-{selectedYear}
-                    {String(selectedMonth).padStart(2, "0")}
-                  </p>
+                <div className="shrink-0 text-left sm:min-w-[230px] sm:text-right">
+                  <div className="inline-block rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-left">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#359ADE]">
+                      Paie mensuelle
+                    </p>
+                    <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#10243E]">
+                      BULLETIN DE PAIE
+                    </h1>
+                    <p className="mt-2 text-base font-extrabold text-[#10243E]">{periodLabel}</p>
+                    <p className="mt-0.5 text-xs font-medium text-slate-600">{periodRangeLabel}</p>
+                    <div className="mt-2 border-t border-slate-200 pt-2 text-[11px] text-slate-500">
+                      <p>
+                        N° bulletin :{" "}
+                        <span className="font-semibold text-slate-800">
+                          BP-{String(selectedUser.id).padStart(4, "0")}-{selectedYear}
+                          {String(selectedMonth).padStart(2, "0")}
+                        </span>
+                      </p>
+                      <p>
+                        Devise : <span className="font-semibold text-slate-800">{PAYSLIP_CURRENCY}</span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid gap-6 border-b border-slate-200 p-6 sm:p-8 lg:grid-cols-2 dark:border-white/[0.07]">
-                <div>
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                    <FontAwesomeIcon icon={faIdBadge} className="text-[#359ADE]" />
-                    Collaborateur
-                  </h3>
-                  <dl className="mt-4 space-y-2 text-sm">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Nom complet</dt>
-                      <dd className="text-right font-semibold text-slate-900 dark:text-white">
-                        {employeeName}
+              <div className="print-inner grid gap-4 p-6 sm:grid-cols-2 sm:p-7">
+                <div className="print-avoid-break overflow-hidden rounded-xl border border-slate-200">
+                  <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#10243E]">
+                    Employeur
+                  </div>
+                  <dl className="divide-y divide-slate-100 px-4 py-1 text-xs">
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Raison sociale</dt>
+                      <dd className="text-right font-semibold text-slate-900">
+                        {enterprise?.name || "-"}
                       </dd>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Matricule</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Adresse</dt>
+                      <dd className="text-right font-semibold text-slate-900">
+                        {enterprise?.address || "-"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">RCCM</dt>
+                      <dd className="text-right font-semibold text-slate-900">
+                        {enterprise?.rccm || "-"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">NUI / NIF</dt>
+                      <dd className="text-right font-semibold text-slate-900">
+                        {enterprise?.nui || "-"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Forme juridique</dt>
+                      <dd className="text-right font-semibold text-slate-900">
+                        {enterprise?.legalForm || "-"}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="print-avoid-break overflow-hidden rounded-xl border border-slate-200">
+                  <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#10243E]">
+                    Salarié
+                  </div>
+                  <dl className="divide-y divide-slate-100 px-4 py-1 text-xs">
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Nom et prénoms</dt>
+                      <dd className="text-right font-semibold text-slate-900">{employeeName}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Matricule</dt>
+                      <dd className="text-right font-semibold text-slate-900">
                         EMP-{String(selectedUser.id).padStart(4, "0")}
                       </dd>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Poste</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
-                        {postTitle}
-                      </dd>
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Poste</dt>
+                      <dd className="text-right font-semibold text-slate-900">{postTitle}</dd>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Département</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="shrink-0 text-slate-500">Département</dt>
+                      <dd className="text-right font-semibold text-slate-900">
                         {selectedUser.DepartmentPost?.name ?? "-"}
                       </dd>
                     </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Contrat</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
-                        {selectedUser.ContractType?.title ?? "-"}
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="shrink-0 text-slate-500">Type de contrat</dt>
+                      <dd className="text-right font-semibold text-slate-900">
+                        {contractTypeLabel}
                       </dd>
                     </div>
-                  </dl>
-                </div>
-
-                <div>
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                    <FontAwesomeIcon icon={faCalendarAlt} className="text-[#359ADE]" />
-                    Période et assiduité
-                  </h3>
-                  <dl className="mt-4 space-y-2 text-sm">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Période</dt>
-                      <dd className="text-right font-semibold text-slate-900 dark:text-white">
-                        {periodLabel}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Jours ouvrés</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
-                        {payslip.workingDays}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Jours présents</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
-                        {payslip.presentDays}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Retards</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
-                        {payslip.lateDays}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500 dark:text-slate-400">Absences</dt>
-                      <dd className="text-right font-medium text-slate-700 dark:text-slate-200">
-                        {payslip.absentDays}
-                      </dd>
+                    <div className="flex justify-between gap-4 py-2">
+                      <dt className="text-slate-500">Début de contrat</dt>
+                      <dd className="text-right font-semibold text-slate-900">{contractStartLabel}</dd>
                     </div>
                   </dl>
                 </div>
               </div>
 
-              <div className="grid gap-6 border-b border-slate-200 p-6 sm:p-8 lg:grid-cols-2 dark:border-white/[0.07]">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Éléments de rémunération
-                  </h3>
-                  <dl className="mt-4 space-y-3 text-sm">
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
-                      <dt className="text-slate-500 dark:text-slate-400">Salaire brut mensuel</dt>
-                      <dd className="font-semibold text-slate-900 dark:text-white">
-                        {formatAmount(payslip.grossSalary)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
-                      <dt className="text-slate-500 dark:text-slate-400">Salaire journalier</dt>
-                      <dd className="font-semibold text-slate-900 dark:text-white">
+              <div className="print-inner px-6 sm:px-7">
+                <div className="print-avoid-break grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 text-center sm:grid-cols-6">
+                  <div className="bg-white px-2 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Jours ouvrés
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold text-[#10243E]">{payslip.workingDays}</p>
+                  </div>
+                  <div className="bg-white px-2 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Jours présents
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold text-[#10243E]">{payslip.presentDays}</p>
+                  </div>
+                  <div className="bg-white px-2 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Retards
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold text-[#10243E]">{payslip.lateDays}</p>
+                  </div>
+                  <div className="bg-white px-2 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Absences
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold text-[#10243E]">{payslip.absentDays}</p>
+                  </div>
+                  <div className="bg-white px-2 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Départs anticipés
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold text-[#10243E]">
+                      {payslip.earlyDepartureDays}
+                    </p>
+                  </div>
+                  <div className="bg-white px-2 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Congés validés
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold text-[#10243E]">
+                      {payslip.approvedLeaveDays} j
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="print-inner px-6 sm:px-7">
+                <div className="print-avoid-break overflow-hidden rounded-xl border border-slate-300">
+                  <div className="flex items-center justify-between bg-slate-50 px-4 py-2 text-[11px]">
+                    <span className="font-extrabold uppercase tracking-wider text-[#10243E]">
+                      Rubriques de paie
+                    </span>
+                    <span className="text-slate-500">Montants en {PAYSLIP_CURRENCY}</span>
+                  </div>
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="bg-[#10243E] text-white">
+                      <tr>
+                        <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider">
+                          Rubrique
+                        </th>
+                        <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">
+                          Base
+                        </th>
+                        <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">
+                          Taux
+                        </th>
+                        <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">
+                          Gains
+                        </th>
+                        <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">
+                          Retenues
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 text-slate-800">
+                      <tr className="bg-[#359ADE]/10">
+                        <td
+                          colSpan={5}
+                          className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#10243E]"
+                        >
+                          Gains
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-semibold text-slate-900">
+                          Salaire brut mensuel
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{payslip.workingDays} j</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
+                          {formatNumber(payslip.dailySalary)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                          {formatNumber(payslip.grossSalary)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                      </tr>
+
+                      <tr className="bg-rose-50/70">
+                        <td
+                          colSpan={5}
+                          className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-rose-800"
+                        >
+                          Retenues
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-medium text-slate-900">Retards</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{payslip.lateDays} j</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">10 à 50 %</td>
+                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                          {payslip.lateDeduction > 0 ? formatNumber(payslip.lateDeduction) : "-"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-medium text-slate-900">Absences</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{payslip.absentDays} j</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">100 %</td>
+                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                          {payslip.absenceDeduction > 0
+                            ? formatNumber(payslip.absenceDeduction)
+                            : "-"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="px-3 py-2.5 font-medium text-slate-900">
+                          Départs anticipés
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
+                          {payslip.earlyDepartureDays} j
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">10 %</td>
+                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                          {payslip.earlyDeduction > 0 ? formatNumber(payslip.earlyDeduction) : "-"}
+                        </td>
+                      </tr>
+
+                      <tr className="border-t-2 border-slate-300 bg-slate-100 font-extrabold text-[#10243E]">
+                        <td className="px-3 py-2.5 uppercase" colSpan={3}>
+                          Totaux
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
+                          {formatNumber(payslip.grossSalary)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-rose-700">
+                          {formatNumber(payslip.totalDeduction)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="print-inner print-avoid-break grid items-stretch gap-4 px-6 sm:grid-cols-2 sm:px-7">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600">
+                  <p className="font-bold uppercase tracking-wider text-[#10243E]">
+                    Récapitulatif de la période
+                  </p>
+                  <dl className="mt-3 space-y-1.5">
+                    <div className="flex justify-between gap-3">
+                      <dt>Salaire journalier de référence</dt>
+                      <dd className="font-semibold text-slate-900">
                         {formatAmount(payslip.dailySalary)}
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
-                      <dt className="text-slate-500 dark:text-slate-400">Congés approuvés</dt>
-                      <dd className="font-semibold text-slate-900 dark:text-white">
+                    <div className="flex justify-between gap-3">
+                      <dt>Total des gains (brut)</dt>
+                      <dd className="font-semibold text-slate-900">
+                        {formatAmount(payslip.grossSalary)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt>Total des retenues d’assiduité</dt>
+                      <dd className="font-semibold text-rose-700">
+                        -{formatAmount(payslip.totalDeduction)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt>Congés approuvés</dt>
+                      <dd className="font-semibold text-slate-900">
                         {payslip.approvedLeaveDays} jour(s)
                       </dd>
                     </div>
                   </dl>
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Retenues et net à payer
-                  </h3>
-                  <dl className="mt-4 space-y-3 text-sm">
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
-                      <dt className="text-slate-500 dark:text-slate-400">Retenues retards</dt>
-                      <dd className="font-semibold text-rose-600 dark:text-rose-400">
-                        -{formatAmount(payslip.lateDeduction)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
-                      <dt className="text-slate-500 dark:text-slate-400">Retenues absences</dt>
-                      <dd className="font-semibold text-rose-600 dark:text-rose-400">
-                        -{formatAmount(payslip.absenceDeduction)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.03]">
-                      <dt className="text-slate-500 dark:text-slate-400">Départs anticipés</dt>
-                      <dd className="font-semibold text-rose-600 dark:text-rose-400">
-                        -{formatAmount(payslip.earlyDeduction)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-[#10243E] px-4 py-3 text-white">
-                      <dt className="text-xs font-bold uppercase tracking-wider text-white/70">
-                        Net à payer
-                      </dt>
-                      <dd className="text-lg font-extrabold text-[#FFAB02]">
-                        {formatAmount(getTotalSalary)}
-                      </dd>
-                    </div>
-                  </dl>
+                <div className="flex flex-col justify-between overflow-hidden rounded-xl bg-[#10243E] p-5 text-white">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-white/85">
+                      Net à payer
+                    </span>
+                    <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#FFAB02]">
+                      {PAYSLIP_CURRENCY}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-[#FFAB02]">
+                    {formatAmount(getTotalSalary)}
+                  </p>
+                  <p className="mt-3 text-[11px] leading-relaxed text-slate-300">
+                    Montant net calculé sur les soldes journaliers des présences enregistrées sur la
+                    période, arrondi à l’unité {PAYSLIP_CURRENCY}.
+                  </p>
                 </div>
               </div>
 
-              <div className="p-6 sm:p-8">
-                <RHSectionTitle
-                  eyebrow="Détail des présences"
-                  title="Relevé de la période"
-                  subtitle="Retenues calculées à partir des présences enregistrées."
-                />
+              <div className="print-inner print-avoid-break px-6 pt-4 sm:px-7">
+                <p className="text-center text-[11px] font-medium italic text-slate-600">
+                  Pour rappel, ce bulletin de paie doit être conservé.
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-6">
+                  <div className="rounded-xl border border-slate-200 p-3.5">
+                    <p className="text-xs font-extrabold text-[#10243E]">L’employeur</p>
+                    <p className="mt-0.5 text-[10px] text-slate-500">
+                      Date, cachet et signature de l’entreprise
+                    </p>
+                    <div className="mt-2 h-16 rounded-lg border border-dashed border-slate-200 bg-slate-50/40" />
+                  </div>
+                  <div className="rounded-xl border border-slate-200 p-3.5">
+                    <p className="text-xs font-extrabold text-[#10243E]">Le salarié</p>
+                    <p className="mt-0.5 text-[10px] text-slate-500">
+                      Signature précédée de « Lu et approuvé »
+                    </p>
+                    <div className="mt-2 h-16 rounded-lg border border-dashed border-slate-200 bg-slate-50/40" />
+                  </div>
+                </div>
+                <p className="mt-4 border-t border-slate-200 pt-3 text-center text-[11px] text-slate-400">
+                  Bulletin généré par LRCSheet - {formatDate(new Date().toISOString())}
+                </p>
+              </div>
 
-                <div className="mt-5 w-full min-w-0 max-w-full overflow-x-auto">
-                  <table className={RH_TABLE}>
-                    <thead className={RH_TABLE_HEAD}>
+              <div className="print-annex print-break-before border-t border-slate-200 bg-slate-50/40 px-6 py-6 sm:px-7">
+                <div className="print-avoid-break flex flex-wrap items-end justify-between gap-3 border-b-2 border-[#10243E] pb-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#359ADE]">
+                      Annexe au bulletin
+                    </p>
+                    <h3 className="mt-1 text-base font-extrabold text-[#10243E]">
+                      Relevé détaillé de présence — {periodLabel}
+                    </h3>
+                  </div>
+                  <p className="text-xs font-semibold text-slate-600">
+                    {employeeName} ({postTitle})
+                  </p>
+                </div>
+
+                <div className="mt-4 w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                  <table className="w-full border-collapse text-left text-xs text-slate-700">
+                    <thead className="bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                       <tr>
-                        <th className={RH_TH}>Date</th>
-                        <th className={RH_TH}>Statut</th>
-                        <th className={RH_TH}>Arrivée</th>
-                        <th className={RH_TH}>Départ</th>
-                        <th className={`${RH_TH} text-right`}>Salaire journalier</th>
-                        <th className={`${RH_TH} text-right`}>Retenue</th>
-                        <th className={`${RH_TH} text-right`}>Solde</th>
+                        <th className="px-3 py-2.5">Date</th>
+                        <th className="px-3 py-2.5">Statut</th>
+                        <th className="px-3 py-2.5 text-center">Arrivée</th>
+                        <th className="px-3 py-2.5 text-center">Départ</th>
+                        <th className="px-3 py-2.5 text-right">Salaire journalier</th>
+                        <th className="px-3 py-2.5 text-right">Retenue</th>
+                        <th className="px-3 py-2.5 text-right">Solde</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-slate-100">
                       {payslipLines.length === 0 ? (
-                        <RHEmptyState
-                          icon={faClock}
-                          title="Aucune présence sur la période"
-                          description="Les retards et absences enregistrés apparaîtront ici."
-                          colSpan={7}
-                        />
+                        <tr>
+                          <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-500">
+                            Aucune présence enregistrée sur la période.
+                          </td>
+                        </tr>
                       ) : (
                         payslipLines.map((line) => (
-                          <tr key={line.id} className={RH_TABLE_ROW}>
-                            <td className={`${RH_TD} whitespace-nowrap font-semibold text-slate-900 dark:text-slate-100`}>
+                          <tr key={line.id}>
+                            <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-900">
                               {formatDate(line.date)}
                             </td>
-                            <td className={RH_TD}>
-                              <RHPill tone={statusTone(line.status)} dot>
+                            <td className="whitespace-nowrap px-3 py-2">
+                              <span
+                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass(
+                                  line.status
+                                )}`}
+                              >
                                 {line.status}
-                              </RHPill>
-                            </td>
-                            <td className={`${RH_TD} whitespace-nowrap`}>{line.arrivalTime}</td>
-                            <td className={`${RH_TD} whitespace-nowrap`}>{line.departureTime}</td>
-                            <td className={`${RH_TD} whitespace-nowrap text-right tabular-nums`}>
-                              {formatAmount(line.dailySalary)}
-                            </td>
-                            <td className={`${RH_TD} whitespace-nowrap text-right tabular-nums text-rose-600 dark:text-rose-400`}>
-                              -{formatAmount(line.deductionAmount)}
-                              <span className="ml-1 text-[10px] text-slate-400">
-                                ({line.deductionPercent}%)
                               </span>
                             </td>
-                            <td className={`${RH_TD} whitespace-nowrap text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400`}>
+                            <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">
+                              {line.arrivalTime}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-center tabular-nums">
+                              {line.departureTime}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                              {formatAmount(line.dailySalary)}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-rose-700">
+                              {line.deductionAmount > 0
+                                ? `-${formatAmount(line.deductionAmount)}`
+                                : "-"}
+                              <span className="ml-1 text-[10px] text-slate-500">
+                                ({line.deductionPercent} %)
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums text-emerald-700">
                               {formatAmount(line.netDailySalary)}
                             </td>
                           </tr>
                         ))
                       )}
                     </tbody>
+                    {payslipLines.length > 0 && (
+                      <tfoot className="bg-slate-50 font-bold text-[#10243E]">
+                        <tr className="border-t-2 border-slate-200">
+                          <td colSpan={5} className="px-3 py-2.5 text-right uppercase">
+                            Cumul des journées enregistrées
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-rose-700">
+                            -{formatAmount(payslip.totalDeduction)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-emerald-700">
+                            {formatAmount(getTotalSalary)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
                 </div>
-              </div>
 
-              {periodLeaves.length > 0 && (
-                <div className="border-t border-slate-200 p-6 sm:p-8 dark:border-white/[0.07]">
-                  <RHSectionTitle
-                    eyebrow="Congés"
-                    title="Congés approuvés"
-                    subtitle="Congés validés qui chevauchent la période du bulletin."
-                  />
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {periodLeaves.map((leave) => (
-                      <div
-                        key={leave.id}
-                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.03]"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {leave.LeaveType?.title ?? "Congé"}
-                          </span>
-                          <RHPill tone="emerald" dot>
-                            Approuvé
-                          </RHPill>
-                        </div>
-                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                          Du {formatDate(leave.startDate)} au {formatDate(leave.endDate)}
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-                          {getLeaveOverlapDays(leave, selectedMonth - 1, selectedYear)} jour(s) sur la
-                          période
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                <div className="print-avoid-break mt-6">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#10243E]">
+                    Congés approuvés sur la période ({periodLeaves.length})
+                  </h4>
+                  {periodLeaves.length === 0 ? (
+                    <p className="mt-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+                      Aucun congé approuvé ne chevauche la période du bulletin.
+                    </p>
+                  ) : (
+                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      <table className="w-full border-collapse text-left text-xs text-slate-700">
+                        <thead className="bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                          <tr>
+                            <th className="px-3 py-2">Type de congé</th>
+                            <th className="px-3 py-2">Du</th>
+                            <th className="px-3 py-2">Au</th>
+                            <th className="px-3 py-2 text-right">Jours sur la période</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {periodLeaves.map((leave) => (
+                            <tr key={leave.id}>
+                              <td className="px-3 py-2 font-semibold text-slate-900">
+                                {leave.LeaveType?.title ?? "Congé"}
+                              </td>
+                              <td className="px-3 py-2">{formatDate(leave.startDate)}</td>
+                              <td className="px-3 py-2">{formatDate(leave.endDate)}</td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                                {getLeaveOverlapDays(leave, selectedMonth - 1, selectedYear)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
-              )}
 
-              <div className="border-t border-slate-200 px-6 py-5 text-center text-[11px] text-slate-400 sm:px-8 dark:border-white/[0.07]">
-                Bulletin généré par LRCSheet - {formatDate(new Date().toISOString())}
+                <p className="mt-6 border-t border-slate-200 pt-3 text-center text-[11px] text-slate-400">
+                  Bulletin généré par LRCSheet - {formatDate(new Date().toISOString())}
+                </p>
               </div>
             </article>
           </>
