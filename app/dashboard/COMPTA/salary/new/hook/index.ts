@@ -43,19 +43,7 @@ export default function useAddSalary() {
 
   const [inputs, setInputs] = useState<InputsValue>(initialInputState);
 
-  // 1. Restauration de la mémoire du formulaire depuis LocalStorage au montage
-  useEffect(() => {
-    const savedInputs = localStorage.getItem("inputMemoryOfAddSalaryPage");
-    if (savedInputs) {
-      try {
-        setInputs(JSON.parse(savedInputs));
-      } catch (error) {
-        console.error("Erreur lors du parsing des inputs depuis le localStorage", error);
-      }
-    }
-  }, []);
-
-  // 2. Chargement des entreprises et récupération des rôles depuis la session
+  // Chargement des entreprises et récupération des rôles depuis la session
   useEffect(() => {
     const fetchEnterprises = async () => {
       const AdminRole = (session?.user as any)?.adminRole ?? null;
@@ -167,7 +155,6 @@ export default function useAddSalary() {
           netSalary: inputs.grossSalary,
         }
       );
-      localStorage.removeItem("inputMemoryOfAddSalaryPage");
       toast.success("Félicitations", "Nouveau salaire enregistré avec succès");
       window.location.reload();
     } catch (error) {

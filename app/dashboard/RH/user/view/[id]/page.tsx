@@ -20,12 +20,34 @@ import {
   faUserCircle,
   faCalendarCheck,
   faUsers,
+  faLock,
+  faIdCard,
+  faCreditCard,
+  faFilePen,
+  faFileInvoiceDollar,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { dateFormat, providers } from "@/index";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
 import { User, UserResponseDto, LeaveListDto } from "@/types/global";
+import type {
+  PayrollDossier,
+  PayrollMonthVariable,
+  PayrollVariablesResponse,
+} from "@/types/payroll";
+import { getPayrollAccess, maskPayrollValue } from "@/lib/payroll-access";
+import {
+  PAYROLL_CLASSIFICATION_OPTIONS,
+  PAYROLL_CONTRACT_KIND_OPTIONS,
+  PAYROLL_PAYMENT_METHOD_OPTIONS,
+  PAYROLL_RESIDENCE_STATUS_OPTIONS,
+  PAYROLL_TAX_SITUATION_OPTIONS,
+  computePayrollCharges,
+  formatPayrollAmount,
+  getPayrollOptionLabel,
+} from "@/lib/payroll";
 import { RH_PAGE, RH_CONTAINER, RH_CARD } from "@/app/dashboard/RH/_ui";
 
 const formatAmount = (value: number | string | null | undefined) => {
@@ -134,8 +156,12 @@ function DetailCard({
 }
 
 export default function GetUserProfile() {
+  const { data: session } = useSession();
+  const access = useMemo(() => getPayrollAccess((session?.user as any)?.adminRole), [session]);
   const [user, setUser] = useState<User>();
   const [leave, setLeave] = useState<LeaveListDto | null>(null);
+  const [payroll, setPayroll] = useState<PayrollDossier | null>(null);
+  const [monthVariable, setMonthVariable] = useState<PayrollMonthVariable | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -151,7 +177,7 @@ export default function GetUserProfile() {
           return;
         }
 
-        const [userResponse, leavesResponse] = await Promise.all([
+        const [userResponse, leavesResponse, payrollResponse, variablesResponse] = await Promise.all([
           providers.API.getOne<UserResponseDto>(
             providers.APIUrl,
             "users",
@@ -162,12 +188,30 @@ export default function GetUserProfile() {
             "leaves",
             null
           ),
+          fetch(`/api/payroll/${userId}`).catch(() => null),
+          fetch(
+            `/api/payroll/variables?UserId=${userId}&month=${new Date().getMonth() + 1}&year=${new Date().getFullYear()}`
+          ).catch(() => null),
         ]);
 
         if (!mounted) return;
 
         const currentUser = userResponse.data;
         setUser(currentUser);
+
+        if (payrollResponse && payrollResponse.ok) {
+          const payrollPayload = await payrollResponse.json();
+          if (mounted) setPayroll(payrollPayload.data as PayrollDossier);
+        }
+
+        if (variablesResponse && variablesResponse.ok) {
+          const variablesPayload = (await variablesResponse.json()) as PayrollVariablesResponse;
+          if (mounted) {
+            setMonthVariable(
+              variablesPayload.data?.find((variable) => variable.status === "APPROVED") ?? null
+            );
+          }
+        }
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -506,6 +550,122 @@ export default function GetUserProfile() {
 
             <DetailCard>
               <SectionTitle
+                icon={faFilePen}
+                title="Dossier paie & charges sociales"
+                description="Matricule, classification, résidence, fiscalité et affectation"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-5">
+                <InfoItem
+                  label="Matricule"
+                  value={payroll?.matricule || "Non renseigné"}
+                  icon={faIdCard}
+                  accent
+                />
+                {access.canEdit && (
+                  <Link
+                    href="/dashboard/COMPTA/payroll"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#359ADE]/25 bg-[#359ADE]/10 px-3 py-1.5 text-[11px] font-bold text-[#359ADE] transition hover:bg-[#359ADE]/20 dark:text-[#8ccfff]"
+                  >
+                    <FontAwesomeIcon icon={faFilePen} />
+                    Gérer le dossier
+                  </Link>
+                )}
+              </div>
+
+              {payroll ? (
+                <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                  <InfoItem
+                    label="Numéro CNSS"
+                    value={
+                      access.canViewSensitive
+                        ? payroll.cnssNumber
+                        : maskPayrollValue(payroll.cnssNumber, "text")
+                    }
+                    icon={access.canViewSensitive ? faIdCard : faLock}
+                  />
+                  <InfoItem
+                    label="Contrat paie"
+                    value={getPayrollOptionLabel(PAYROLL_CONTRACT_KIND_OPTIONS, payroll.contractKind)}
+                    icon={faBriefcase}
+                  />
+                  <InfoItem
+                    label="Référence contrat"
+                    value={payroll.contractReference}
+                  />
+                  <InfoItem
+                    label="Classification"
+                    value={`${getPayrollOptionLabel(PAYROLL_CLASSIFICATION_OPTIONS, payroll.classification)}${payroll.classificationGrade ? ` · ${payroll.classificationGrade}` : ""}`}
+                  />
+                  <InfoItem label="Date d'entrée" value={safeDate(payroll.hireDate)} icon={faCalendarAlt} />
+                  <InfoItem label="Date de sortie" value={safeDate(payroll.exitDate)} />
+                  <InfoItem
+                    label="Résidence"
+                    value={
+                      access.canViewSensitive
+                        ? [payroll.residenceAddress, payroll.residenceCity, payroll.residenceCountry]
+                            .filter(Boolean)
+                            .join(", ")
+                        : payroll.residenceCity || "Adresse restreinte"
+                    }
+                    icon={faMapMarkerAlt}
+                  />
+                  <InfoItem
+                    label="Statut d'occupation"
+                    value={getPayrollOptionLabel(PAYROLL_RESIDENCE_STATUS_OPTIONS, payroll.residenceStatus)}
+                  />
+                  <InfoItem
+                    label="Situation fiscale"
+                    value={
+                      access.canViewSensitive
+                        ? `${getPayrollOptionLabel(PAYROLL_TAX_SITUATION_OPTIONS, payroll.taxSituation)}${payroll.taxId ? ` · ${payroll.taxId}` : ""}`
+                        : "Donnée sensible restreinte"
+                    }
+                    icon={access.canViewSensitive ? faFileInvoiceDollar : faLock}
+                  />
+                  <InfoItem
+                    label="Centre de coût"
+                    value={`${payroll.costCenterCode}${payroll.costCenterLabel ? ` · ${payroll.costCenterLabel}` : ""}`}
+                    icon={faBuilding}
+                  />
+                  <InfoItem
+                    label="Mode de paiement"
+                    value={getPayrollOptionLabel(PAYROLL_PAYMENT_METHOD_OPTIONS, payroll.paymentMethod)}
+                    icon={faCreditCard}
+                  />
+                  <InfoItem
+                    label="Net à payer (estimé)"
+                    value={
+                      access.canViewSensitive
+                        ? formatPayrollAmount(
+                            computePayrollCharges(payroll.remuneration, monthVariable ?? undefined).netToPay
+                          )
+                        : maskPayrollValue(
+                            computePayrollCharges(payroll.remuneration, monthVariable ?? undefined).netToPay,
+                            "amount"
+                          )
+                    }
+                    icon={faWallet}
+                    accent
+                  />
+                  <InfoItem
+                    label="Variables du mois"
+                    value={
+                      monthVariable
+                        ? `${monthVariable.presentDays} j présence · ${monthVariable.absentDays} j absence · ${monthVariable.overtimeHours} h sup. · ${monthVariable.advances} avances`
+                        : "Aucune variable approuvée"
+                    }
+                  />
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-400 dark:border-white/10">
+                  Aucun dossier paie renseigné pour ce collaborateur.
+                </p>
+              )}
+            </DetailCard>
+
+            <DetailCard>
+              <SectionTitle
                 icon={faMapMarkerAlt}
                 title="Localisation"
                 description="Situation géographique du collaborateur"
@@ -663,6 +823,19 @@ export default function GetUserProfile() {
               )}
             </DetailCard>
 
+            {!access.canViewSensitive ? (
+              <DetailCard>
+                <SectionTitle
+                  icon={faLock}
+                  title="Rémunération"
+                  description="Données confidentielles"
+                />
+                <div className="mt-5 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                  <FontAwesomeIcon icon={faLock} />
+                  La rémunération et les charges sociales sont restreintes aux super-administrateurs.
+                </div>
+              </DetailCard>
+            ) : (
             <DetailCard>
               <SectionTitle
                 icon={faWallet}
@@ -719,6 +892,7 @@ export default function GetUserProfile() {
                 </div>
               </div>
             </DetailCard>
+            )}
 
             <DetailCard>
               <SectionTitle

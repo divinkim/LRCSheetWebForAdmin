@@ -13,6 +13,7 @@ import {
   faChevronUp,
   faFileDownload,
   faInfoCircle,
+  faLock,
   faMoneyBillWave,
   faPrint,
   faReceipt,
@@ -44,6 +45,12 @@ import {
   usePaySlip,
 } from "./hook";
 import type { PayslipLine } from "./hook";
+import PayrollBreakdownPanel from "@/components/payroll/PayrollBreakdownPanel";
+import PayrollRegulatoryPanel from "@/components/payroll/PayrollRegulatoryPanel";
+import { getPayrollAccess } from "@/lib/payroll-access";
+import { computePayrollBreakdown } from "@/lib/payroll-calculation";
+import { computePayrollCharges, computeVariableImpact } from "@/lib/payroll";
+import type { PayrollDossier, PayrollMonthVariable, PayrollVariablesResponse } from "@/types/payroll";
 
 const formatNumber = (value: number) =>
   new Intl.NumberFormat("fr-FR").format(Number.isFinite(value) ? value : 0);
@@ -99,6 +106,59 @@ export default function SalaryDetailsPage() {
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [employeeSelectOpen, setEmployeeSelectOpen] = useState(false);
   const employeeSelectRef = useRef<HTMLDivElement>(null);
+  const [payrollDossier, setPayrollDossier] = useState<PayrollDossier | null>(null);
+  const [approvedVariable, setApprovedVariable] = useState<PayrollMonthVariable | null>(null);
+  const [showBreakdown, setShowBreakdown] = useState(false);
+  const payrollAccess = useMemo(() => getPayrollAccess(adminRole), [adminRole]);
+
+  useEffect(() => {
+    if (!selectedUser?.id || !payrollAccess.canViewSensitive) {
+      setPayrollDossier(null);
+      setApprovedVariable(null);
+      return;
+    }
+    let cancelled = false;
+    Promise.all([
+      fetch(`/api/payroll/${selectedUser.id}`).then((response) => (response.ok ? response.json() : null)),
+      fetch(
+        `/api/payroll/variables?UserId=${selectedUser.id}&month=${selectedMonth}&year=${selectedYear}`
+      ).then((response) => (response.ok ? response.json() : null)),
+    ])
+      .then(([dossierPayload, variablePayload]) => {
+        if (cancelled) return;
+        setPayrollDossier(dossierPayload?.data ? (dossierPayload.data as PayrollDossier) : null);
+        const variables = (variablePayload as PayrollVariablesResponse | null)?.data ?? [];
+        setApprovedVariable(
+          variables.find((variable) => variable.status === "APPROVED") ?? null
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPayrollDossier(null);
+          setApprovedVariable(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedUser?.id, selectedMonth, selectedYear, payrollAccess.canViewSensitive]);
+
+  const socialCharges = useMemo(
+    () => (payrollDossier ? computePayrollCharges(payrollDossier.remuneration, approvedVariable) : null),
+    [payrollDossier, approvedVariable]
+  );
+  const payrollBreakdown = useMemo(
+    () => (payrollDossier ? computePayrollBreakdown(payrollDossier.remuneration, approvedVariable) : null),
+    [payrollDossier, approvedVariable]
+  );
+  const variableImpact = useMemo(
+    () => (approvedVariable ? computeVariableImpact(approvedVariable) : null),
+    [approvedVariable]
+  );
+  const totalSalary = useMemo(() => {
+    if (!variableImpact) return getTotalSalary;
+    return Math.max(0, getTotalSalary + variableImpact.additionalNet);
+  }, [getTotalSalary, variableImpact]);
 
   const employeeOptions = useMemo(() => {
     const query = employeeSearch.trim().toLowerCase();
@@ -191,6 +251,26 @@ export default function SalaryDetailsPage() {
     selectedUser?.ContractType?.title ??
     selectedUser?.Contract?.ContractType?.title ??
     "-";
+
+  if (status === "authenticated" && !payrollAccess.canViewSensitive) {
+    return (
+      <main className={RH_PAGE}>
+        <div className={RH_CONTAINER}>
+          <div className={`${RH_CARD} mx-auto max-w-lg p-8 text-center`}>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFAB02]/10 text-[#d18c00]">
+              <FontAwesomeIcon icon={faLock} className="text-xl" />
+            </div>
+            <h1 className="mt-5 text-lg font-extrabold text-slate-900 dark:text-white">
+              Bulletin de paie restreint
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Les rémunérations et charges sociales sont des données sensibles réservées aux super-administrateurs.
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (status === "loading" || loading) {
     return (
@@ -303,7 +383,7 @@ export default function SalaryDetailsPage() {
             aside={
               <RHAsideStat
                 label="Net à payer"
-                value={getTotalSalary}
+                value={totalSalary}
                 caption={PAYSLIP_CURRENCY}
                 icon={faMoneyBillWave}
               />
@@ -527,7 +607,7 @@ export default function SalaryDetailsPage() {
               />
               <RHStatCard
                 label="Net à payer"
-                value={getTotalSalary}
+                value={totalSalary}
                 icon={faCheckCircle}
                 tone="emerald"
                 caption={PAYSLIP_CURRENCY}
@@ -880,6 +960,96 @@ export default function SalaryDetailsPage() {
                         {payslip.approvedLeaveDays} jour(s)
                       </dd>
                     </div>
+                    {socialCharges && (
+                      <>
+                        <div className="mt-2 border-t border-slate-200 pt-2 text-[10px] font-bold uppercase tracking-wider text-[#359ADE]">
+                          Charges sociales (dossier paie)
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>CNSS part salariale</dt>
+                          <dd className="font-semibold text-rose-700">-{formatAmount(socialCharges.employeeCnss)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>CFP salariale / patronale</dt>
+                          <dd className="font-semibold text-rose-700">
+                            -{formatAmount(socialCharges.cfpEmployee)} / +{formatAmount(socialCharges.cfp)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>ITS / IRPP & RPP / retenue légale</dt>
+                          <dd className="font-semibold text-rose-700">
+                            -{formatAmount(socialCharges.its + socialCharges.rpp + socialCharges.legalDeduction)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>CNSS part patronale & contribution employeur</dt>
+                          <dd className="font-semibold text-slate-900">
+                            {formatAmount(socialCharges.employerCnss + socialCharges.employerContribution)}
+                          </dd>
+                        </div>
+                        {(socialCharges.adjustmentsTotal !== 0 || socialCharges.roundingDelta !== 0) && (
+                          <div className="flex justify-between gap-3">
+                            <dt>Régularisations & arrondi</dt>
+                            <dd className="font-semibold text-slate-900">
+                              {formatAmount(socialCharges.adjustmentsTotal + socialCharges.roundingDelta)}
+                            </dd>
+                          </div>
+                        )}
+                        {payrollBreakdown && (
+                          <>
+                            <div className="flex justify-between gap-3">
+                              <dt>Base imposable / assiettes CNSS · CFP</dt>
+                              <dd className="font-semibold text-slate-900">
+                                {formatAmount(payrollBreakdown.taxableBase)} / {formatAmount(payrollBreakdown.socialBases.cnss)} ·{" "}
+                                {formatAmount(payrollBreakdown.socialBases.cfp)}
+                              </dd>
+                            </div>
+                            <div className="flex justify-between gap-3">
+                              <dt>Éléments exonérés du brut</dt>
+                              <dd className="font-semibold text-slate-900">
+                                {formatAmount(payrollBreakdown.exemptEarnings)}
+                              </dd>
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
+                    {approvedVariable && variableImpact && (
+                      <>
+                        <div className="mt-2 border-t border-slate-200 pt-2 text-[10px] font-bold uppercase tracking-wider text-[#359ADE]">
+                          Variables du mois approuvées
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>Heures supplémentaires ({approvedVariable.overtimeHours} h)</dt>
+                          <dd className="font-semibold text-slate-900">{formatAmount(variableImpact.overtimePay)}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>Prime / commission & avantage en nature</dt>
+                          <dd className="font-semibold text-slate-900">
+                            {formatAmount(approvedVariable.primeCommission + approvedVariable.avantageEnNature)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>Remboursement</dt>
+                          <dd className="font-semibold text-slate-900">
+                            {formatAmount(approvedVariable.remboursement)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>Éléments exonérés / Avances</dt>
+                          <dd className="font-semibold text-slate-900">
+                            +{formatAmount(approvedVariable.exemptElements)} / -
+                            {formatAmount(approvedVariable.advances)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt>Présences / absences</dt>
+                          <dd className="font-semibold text-slate-900">
+                            {approvedVariable.presentDays} j / {approvedVariable.absentDays} j
+                          </dd>
+                        </div>
+                      </>
+                    )}
                   </dl>
                 </div>
 
@@ -893,7 +1063,7 @@ export default function SalaryDetailsPage() {
                     </span>
                   </div>
                   <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-[#FFAB02]">
-                    {formatAmount(getTotalSalary)}
+                    {formatAmount(totalSalary)}
                   </p>
                   <p className="mt-3 text-[11px] leading-relaxed text-slate-300">
                     Montant net calculé sur les soldes journaliers des présences enregistrées sur la
@@ -901,6 +1071,26 @@ export default function SalaryDetailsPage() {
                   </p>
                 </div>
               </div>
+
+              {payrollBreakdown && (
+                <div className="px-6 pt-4 sm:px-7">
+                  <button
+                    type="button"
+                    onClick={() => setShowBreakdown((previous) => !previous)}
+                    className="text-[11px] font-bold text-[#359ADE] hover:underline dark:text-[#8ccfff]"
+                  >
+                    {showBreakdown ? "Masquer le calcul de base détaillé" : "Afficher le calcul de base détaillé"}
+                  </button>
+                  {showBreakdown && (
+                    <div className="mt-3">
+                      <PayrollBreakdownPanel breakdown={payrollBreakdown} access={payrollAccess} compact />
+                      <div className="mt-4">
+                        <PayrollRegulatoryPanel breakdown={payrollBreakdown} access={payrollAccess} compact />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="print-inner print-avoid-break px-6 pt-4 sm:px-7">
                 <p className="text-center text-[11px] font-medium italic text-slate-600">
@@ -1011,7 +1201,7 @@ export default function SalaryDetailsPage() {
                             -{formatAmount(payslip.totalDeduction)}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-emerald-700">
-                            {formatAmount(getTotalSalary)}
+                            {formatAmount(totalSalary)}
                           </td>
                         </tr>
                       </tfoot>

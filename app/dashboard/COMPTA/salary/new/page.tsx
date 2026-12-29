@@ -1,10 +1,12 @@
 "use client";
 
-import { faMoneyBillWave } from "@fortawesome/free-solid-svg-icons";
+import { faLock, faMoneyBillWave } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ClipLoader } from "react-spinners";
 import { formElements } from "@/components/FormElements/forms";
 import { cn } from "@/lib/utils";
 import useAddSalary from "./hook";
+import { getPayrollAccess } from "@/lib/payroll-access";
 import {
   RHHero,
   RHAsideStat,
@@ -28,6 +30,22 @@ export default function AddSalary() {
     handleSubmit,
     adminRole,
   } = useAddSalary();
+
+  if (!getPayrollAccess(adminRole).canEdit) {
+    return (
+      <main className={RH_PAGE}>
+        <div className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white p-8 text-center dark:border-white/[0.07] dark:bg-[#101d32]">
+          <FontAwesomeIcon icon={faLock} className="text-2xl text-[#d18c00]" />
+          <h1 className="mt-4 text-lg font-extrabold text-slate-900 dark:text-white">
+            Création salariale restreinte
+          </h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Seuls les super-administrateurs peuvent créer ou modifier une rémunération.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className={RH_PAGE}>
@@ -103,8 +121,7 @@ export default function AddSalary() {
                               [field]: e.type === "number" ? parseInt(v.target.value) || null : v.target.value,
                             };
                             setInputs(fieldValue);
-                            localStorage.setItem("inputMemoryOfAddSalaryPage", JSON.stringify(fieldValue));
-                          }}
+                                                      }}
                           type={e.type}
                           placeholder={e.placeholder}
                           className={RH_FIELD_BASE}
@@ -121,8 +138,7 @@ export default function AddSalary() {
                               [field]: e.type === "number" ? parseInt(v.target.value) || null : v.target.value,
                             };
                             setInputs(fieldValue);
-                            localStorage.setItem("inputMemoryOfAddSalaryPage", JSON.stringify(fieldValue));
-                          }}
+                                                      }}
                           className={RH_SELECT_BASE}
                         >
                           <option value="">{e.placeholder}</option>
@@ -148,8 +164,7 @@ export default function AddSalary() {
                             const field = e.alias;
                             const fieldValue = { ...inputs, [field]: v.target.value };
                             setInputs(fieldValue);
-                            localStorage.setItem("inputMemoryOfAddSalaryPage", JSON.stringify(fieldValue));
-                          }}
+                                                      }}
                           placeholder={e.placeholder}
                           className={RH_FIELD_BASE}
                         />

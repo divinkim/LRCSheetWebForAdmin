@@ -74,19 +74,7 @@ export default function useAddSalary() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 1. Restauration de la mémoire du formulaire depuis LocalStorage au montage
-  useEffect(() => {
-    const savedInputs = localStorage.getItem("inputMemoryOfEditSalaryPage");
-    if (savedInputs) {
-      try {
-        setInputs(JSON.parse(savedInputs));
-      } catch (error) {
-        console.error("Erreur lors du parsing des inputs depuis le localStorage", error);
-      }
-    }
-  }, []);
-
-  // 2. Chargement des entreprises et récupération des rôles depuis la session
+  // Chargement des entreprises et récupération des rôles depuis la session
   useEffect(() => {
     const fetchEnterprises = async () => {
       const AdminRole = (session?.user as any)?.adminRole ?? null;
@@ -205,7 +193,6 @@ export default function useAddSalary() {
         },
         salaryId
       );
-      localStorage.removeItem("inputMemoryOfEditSalaryPage");
       toast.success("Félicitations", "Salaire mis à jour avec succès");
     } catch (error) {
       console.error("Erreur lors de la soumission du salaire:", error);

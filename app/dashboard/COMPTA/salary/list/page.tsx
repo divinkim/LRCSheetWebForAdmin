@@ -13,12 +13,14 @@ import {
   faFileDownload,
   faPlus,
   faReceipt,
+  faLock,
 } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2";
 
 import { providers, REQUIRED_ADMIN_ROLES } from "@/index";
 import { useToast } from "@/components/toast";
 import { SalariesResponseDto, Salary } from "@/types/global";
+import { getPayrollAccess } from "@/lib/payroll-access";
 import {
   RHHero,
   RHAsideStat,
@@ -63,6 +65,7 @@ export default function SalariesList() {
   const adminRole = user?.adminRole ?? "";
   const enterpriseId = Number(user?.EnterpriseId || 0);
   const hasAdminAccess = REQUIRED_ADMIN_ROLES.includes(adminRole);
+  const payrollAccess = getPayrollAccess(adminRole);
 
   const [salariesList, setSalariesList] = useState<Salary[]>([]);
   const [search, setSearch] = useState("");
@@ -221,6 +224,24 @@ export default function SalariesList() {
       });
     });
   };
+
+  if (status === "authenticated" && !payrollAccess.canViewSensitive) {
+    return (
+      <main className={RH_PAGE}>
+        <div className={`${RH_CARD} mx-auto max-w-lg p-8 text-center`}>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFAB02]/10 text-[#d18c00]">
+            <FontAwesomeIcon icon={faLock} className="text-xl" />
+          </div>
+          <h1 className="mt-5 text-lg font-extrabold text-slate-900 dark:text-white">
+            Grille salariale restreinte
+          </h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Les montants salariaux sont réservés aux super-administrateurs.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className={RH_PAGE}>
