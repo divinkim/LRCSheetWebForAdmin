@@ -30,20 +30,20 @@ import {
 import { useToast } from "@/components/toast";
 import MonthlyVariablesModal from "@/components/payroll/MonthlyVariablesModal";
 import { getVariableAccess, maskPayrollValue } from "@/lib/payroll-access";
+import { fetchPayrollDossiers, fetchPayrollVariables } from "@/lib/payroll-api";
 import {
   PAYROLL_CURRENCY,
   PAYROLL_VARIABLE_STATUS_LABELS,
   computeVariableImpact,
   formatPayrollAmount,
   formatVariablePeriod,
+  normalizePayrollVariable,
 } from "@/lib/payroll";
 import type { User, UsersResponseDto } from "@/types/global";
 import type {
   PayrollDossier,
-  PayrollDossiersResponse,
   PayrollMonthVariable,
   PayrollVariableStatus,
-  PayrollVariablesResponse,
 } from "@/types/payroll";
 
 type VariableRow = {
@@ -52,42 +52,8 @@ type VariableRow = {
   dossier: PayrollDossier | null;
 };
 
-type RawDossier = PayrollDossier & {
-  userId?: number;
-  enterpriseId?: number | null;
-};
-
-type RawVariable = PayrollMonthVariable & {
-  userId?: number;
-  enterpriseId?: number | null;
-};
-
 const now = new Date();
 const escapeCSV = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-function normalizeDossier(raw: RawDossier): PayrollDossier | null {
-  const uid = Number(raw.UserId ?? raw.userId);
-  if (Number.isNaN(uid)) return null;
-  const eid =
-    raw.EnterpriseId !== undefined ? raw.EnterpriseId : (raw.enterpriseId ?? null);
-  return {
-    ...raw,
-    UserId: uid,
-    EnterpriseId: eid,
-  };
-}
-
-function normalizeVariable(raw: RawVariable): PayrollMonthVariable | null {
-  const uid = Number(raw.UserId ?? raw.userId);
-  if (Number.isNaN(uid)) return null;
-  const eid =
-    raw.EnterpriseId !== undefined ? raw.EnterpriseId : (raw.enterpriseId ?? null);
-  return {
-    ...raw,
-    UserId: uid,
-    EnterpriseId: eid,
-  };
-}
 
 const statusClass: Record<PayrollVariableStatus, string> = {
   DRAFT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
@@ -128,18 +94,10 @@ export default function PayrollVariablesPage() {
 
     setLoading(true);
     try {
-      const [usersResponse, variablesResponse, dossiersResponse] = await Promise.all([
+      const [usersResponse, variables, dossiers] = await Promise.all([
         providers.API.getAll<UsersResponseDto>(providers.APIUrl, "users", null),
-        providers.API.getAll<PayrollVariablesResponse>(
-          providers.APIUrl,
-          "payroll/variables",
-          null
-        ),
-        providers.API.getAll<PayrollDossiersResponse>(
-          providers.APIUrl,
-          "payroll/dossiers",
-          null
-        ),
+        fetchPayrollVariables({ month, year }),
+        fetchPayrollDossiers(),
       ]);
 
       const rawUsers = usersResponse.data || [];
@@ -153,20 +111,13 @@ export default function PayrollVariablesPage() {
             );
 
       const variableByUserId = new Map<number, PayrollMonthVariable>();
-      for (const raw of (variablesResponse.data ?? []) as RawVariable[]) {
-        const normalized = normalizeVariable(raw);
-        if (!normalized) continue;
-        if (normalized.month === month && normalized.year === year) {
-          variableByUserId.set(normalized.UserId, normalized);
-        }
+      for (const variable of variables) {
+        variableByUserId.set(variable.UserId, variable);
       }
 
       const dossierByUserId = new Map<number, PayrollDossier>();
-      for (const raw of (dossiersResponse.data ?? []) as RawDossier[]) {
-        const normalized = normalizeDossier(raw);
-        if (normalized) {
-          dossierByUserId.set(normalized.UserId, normalized);
-        }
+      for (const dossier of dossiers) {
+        dossierByUserId.set(dossier.UserId, dossier);
       }
 
       setRows(
@@ -558,7 +509,7 @@ export default function PayrollVariablesPage() {
           access={access}
           onClose={() => setSelected(null)}
           onSaved={(value) => {
-            const normalized = normalizeVariable(value as RawVariable) ?? value;
+            const normalized = normalizePayrollVariable(value) ?? value;
             setRows((prev) =>
               prev.map((row) =>
                 row.user.id === normalized.UserId

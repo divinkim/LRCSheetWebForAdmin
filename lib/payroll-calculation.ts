@@ -1,4 +1,4 @@
-import { computeRegulatoryResult } from "@/lib/payroll-regulatory";
+import { computeRegulatoryResult, resolveRegulatoryContext } from "@/lib/payroll-regulatory";
 import type {
   PayrollBreakdown,
   PayrollBreakdownLine,
@@ -62,11 +62,12 @@ export function computePayrollBreakdown(
   );
   const taxableBase = Math.max(0, gross - exemptEarnings);
 
-  const cnssCap = toPositive(remuneration.cnssCeiling);
-  const cfpCap = toPositive(remuneration.cfpCeiling);
-  const cnssBase = Math.min(taxableBase, cnssCap || Number.POSITIVE_INFINITY);
-  const cfpBase = Math.min(taxableBase, cfpCap || Number.POSITIVE_INFINITY);
-  const irppBase = taxableBase;
+  const ctx = resolveRegulatoryContext(remuneration, taxableBase, gross);
+  const cnssCap = ctx.cnssCeiling;
+  const cfpCap = ctx.cfpCeiling;
+  const cnssBase = ctx.cnssBase;
+  const cfpBase = ctx.cfpBase;
+  const irppBase = ctx.itsBase;
 
   const regulatory = computeRegulatoryResult(remuneration, taxableBase, gross);
   const lineAmount = (code: string) =>
@@ -105,8 +106,8 @@ export function computePayrollBreakdown(
       irpp: irppBase,
       cnssCeiling: cnssCap,
       cfpCeiling: cfpCap,
-      cnssCapped: regulatory.employeeLines.some((line) => line.code === "CNSS_EMPLOYEE" && line.capped),
-      cfpCapped: cfpCap > 0 && taxableBase > cfpCap,
+      cnssCapped: cnssCap > 0 && taxableBase > cnssCap && !ctx.hasException("EXEMPT_CNSS"),
+      cfpCapped: cfpCap > 0 && taxableBase > cfpCap && !ctx.hasException("EXEMPT_CFP"),
     },
     charges: {
       employeeCnss,

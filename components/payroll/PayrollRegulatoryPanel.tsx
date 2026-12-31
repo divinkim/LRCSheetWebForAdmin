@@ -56,7 +56,13 @@ export default function PayrollRegulatoryPanel({ breakdown, access, compact = fa
                   {line.base > 0 ? amount(line.base) : "—"}
                 </td>
                 <td className="py-2 text-right tabular-nums text-slate-500 dark:text-slate-400">
-                  {line.rate > 0 ? `${line.rate}%` : line.base > 0 ? "Barème" : "—"}
+                  {line.rate > 0
+                    ? `${line.rate}%`
+                    : line.exceptionCode === "EXEMPT_ITS"
+                      ? "Exonéré"
+                      : line.base > 0
+                        ? "Barème"
+                        : "—"}
                 </td>
                 <td className="py-2 text-right font-bold tabular-nums text-slate-900 dark:text-white">
                   {signed(line.amount)}

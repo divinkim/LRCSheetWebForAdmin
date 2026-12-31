@@ -11,13 +11,16 @@ import {
   faCheckCircle,
   faChevronDown,
   faChevronUp,
+  faClipboardCheck,
   faFileDownload,
+  faFileExport,
   faInfoCircle,
   faLock,
   faMoneyBillWave,
   faPrint,
   faReceipt,
   faSearch,
+  faShieldAlt,
   faTimesCircle,
   faUsers,
 } from "@fortawesome/free-solid-svg-icons";
@@ -48,9 +51,16 @@ import type { PayslipLine } from "./hook";
 import PayrollBreakdownPanel from "@/components/payroll/PayrollBreakdownPanel";
 import PayrollRegulatoryPanel from "@/components/payroll/PayrollRegulatoryPanel";
 import { getPayrollAccess } from "@/lib/payroll-access";
+import { fetchEmployeePayroll, fetchPayrollVariables } from "@/lib/payroll-api";
+import { buildPayrollBulletin, serializePaymentExportCSV } from "@/lib/payroll-bulletin";
 import { computePayrollBreakdown } from "@/lib/payroll-calculation";
-import { computePayrollCharges, computeVariableImpact } from "@/lib/payroll";
-import type { PayrollDossier, PayrollMonthVariable, PayrollVariablesResponse } from "@/types/payroll";
+import { computePayrollCharges, computeVariableImpact, createEmptyVariableValues } from "@/lib/payroll";
+import type {
+  PayrollBulletinValidationEvent,
+  PayrollDossier,
+  PayrollMonthVariable,
+  PayrollVariableValues,
+} from "@/types/payroll";
 
 const formatNumber = (value: number) =>
   new Intl.NumberFormat("fr-FR").format(Number.isFinite(value) ? value : 0);
@@ -64,6 +74,21 @@ const formatDate = (value: string) => {
 };
 
 const escapeCSV = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+const downloadCSV = (content: string, filename: string) => {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+const formatSignedAmount = (value: number) =>
+  value < 0 ? `+${formatNumber(Math.abs(value))}` : `-${formatNumber(value)}`;
 
 const statusBadgeClass = (status: string) => {
   if (status === "Absent") return "border-rose-200 bg-rose-50 text-rose-700";
@@ -101,6 +126,7 @@ export default function SalaryDetailsPage() {
     years,
     loading,
     error,
+    getAttendanceDeductionForMonth,
   } = usePaySlip();
 
   const [employeeSearch, setEmployeeSearch] = useState("");
@@ -108,6 +134,10 @@ export default function SalaryDetailsPage() {
   const employeeSelectRef = useRef<HTMLDivElement>(null);
   const [payrollDossier, setPayrollDossier] = useState<PayrollDossier | null>(null);
   const [approvedVariable, setApprovedVariable] = useState<PayrollMonthVariable | null>(null);
+  const [annualVariables, setAnnualVariables] = useState<PayrollMonthVariable[]>([]);
+  const [bulletinValidations, setBulletinValidations] = useState<
+    Record<string, PayrollBulletinValidationEvent>
+  >({});
   const [showBreakdown, setShowBreakdown] = useState(false);
   const payrollAccess = useMemo(() => getPayrollAccess(adminRole), [adminRole]);
 
@@ -115,27 +145,25 @@ export default function SalaryDetailsPage() {
     if (!selectedUser?.id || !payrollAccess.canViewSensitive) {
       setPayrollDossier(null);
       setApprovedVariable(null);
+      setAnnualVariables([]);
       return;
     }
     let cancelled = false;
     Promise.all([
-      fetch(`/api/payroll/${selectedUser.id}`).then((response) => (response.ok ? response.json() : null)),
-      fetch(
-        `/api/payroll/variables?UserId=${selectedUser.id}&month=${selectedMonth}&year=${selectedYear}`
-      ).then((response) => (response.ok ? response.json() : null)),
+      fetchEmployeePayroll(selectedUser.id, { month: selectedMonth, year: selectedYear }),
+      fetchPayrollVariables({ UserId: selectedUser.id, year: selectedYear }),
     ])
-      .then(([dossierPayload, variablePayload]) => {
+      .then(([{ dossier, variable }, yearVariables]) => {
         if (cancelled) return;
-        setPayrollDossier(dossierPayload?.data ? (dossierPayload.data as PayrollDossier) : null);
-        const variables = (variablePayload as PayrollVariablesResponse | null)?.data ?? [];
-        setApprovedVariable(
-          variables.find((variable) => variable.status === "APPROVED") ?? null
-        );
+        setPayrollDossier(dossier);
+        setApprovedVariable(variable);
+        setAnnualVariables(yearVariables);
       })
       .catch(() => {
         if (!cancelled) {
           setPayrollDossier(null);
           setApprovedVariable(null);
+          setAnnualVariables([]);
         }
       });
     return () => {
@@ -143,13 +171,25 @@ export default function SalaryDetailsPage() {
     };
   }, [selectedUser?.id, selectedMonth, selectedYear, payrollAccess.canViewSensitive]);
 
+  const effectiveVariables = useMemo<PayrollVariableValues | null>(() => {
+    if (!payrollDossier) return null;
+    return {
+      ...(approvedVariable ?? createEmptyVariableValues()),
+      absenceDeduction: payslip.totalDeduction,
+      presentDays: approvedVariable?.presentDays ?? payslip.presentDays,
+      absentDays: approvedVariable?.absentDays ?? payslip.absentDays,
+      lateDays: approvedVariable?.lateDays ?? payslip.lateDays,
+      approvedLeaveDays: approvedVariable?.approvedLeaveDays ?? payslip.approvedLeaveDays,
+    };
+  }, [payrollDossier, approvedVariable, payslip]);
+
   const socialCharges = useMemo(
-    () => (payrollDossier ? computePayrollCharges(payrollDossier.remuneration, approvedVariable) : null),
-    [payrollDossier, approvedVariable]
+    () => (payrollDossier ? computePayrollCharges(payrollDossier.remuneration, effectiveVariables) : null),
+    [payrollDossier, effectiveVariables]
   );
   const payrollBreakdown = useMemo(
-    () => (payrollDossier ? computePayrollBreakdown(payrollDossier.remuneration, approvedVariable) : null),
-    [payrollDossier, approvedVariable]
+    () => (payrollDossier ? computePayrollBreakdown(payrollDossier.remuneration, effectiveVariables) : null),
+    [payrollDossier, effectiveVariables]
   );
   const variableImpact = useMemo(
     () => (approvedVariable ? computeVariableImpact(approvedVariable) : null),
@@ -159,6 +199,70 @@ export default function SalaryDetailsPage() {
     if (!variableImpact) return getTotalSalary;
     return Math.max(0, getTotalSalary + variableImpact.additionalNet);
   }, [getTotalSalary, variableImpact]);
+
+  const annualMonthlyVariables = useMemo(() => {
+    if (!payrollDossier || !selectedUser?.id) return [];
+    const approvedByMonth = new Map<number, PayrollMonthVariable>();
+    for (const variable of annualVariables) {
+      if (variable.status === "APPROVED") approvedByMonth.set(variable.month, variable);
+    }
+    return Array.from({ length: selectedMonth }, (_, index) => {
+      const month = index + 1;
+      const approved = approvedByMonth.get(month);
+      const variables: PayrollVariableValues = {
+        ...(approved ?? createEmptyVariableValues()),
+        absenceDeduction: getAttendanceDeductionForMonth(selectedUser.id, month, selectedYear),
+      };
+      return { month, variables };
+    });
+  }, [
+    payrollDossier,
+    selectedUser?.id,
+    selectedMonth,
+    selectedYear,
+    annualVariables,
+    getAttendanceDeductionForMonth,
+  ]);
+
+  const bulletinReference = selectedUser
+    ? `BP-${String(selectedUser.id).padStart(4, "0")}-${selectedYear}${String(
+        selectedMonth
+      ).padStart(2, "0")}`
+    : "";
+  const validationKey = `${selectedUser?.id ?? 0}-${selectedYear}-${selectedMonth}`;
+  const localValidation = bulletinValidations[validationKey] ?? null;
+
+  const bulletin = useMemo(() => {
+    if (!payrollDossier || !selectedUser?.id) return null;
+    return buildPayrollBulletin({
+      reference: bulletinReference,
+      period: { month: selectedMonth, year: selectedYear },
+      remuneration: payrollDossier.remuneration,
+      variables: effectiveVariables,
+      annualVariables: annualMonthlyVariables,
+      dossier: payrollDossier,
+      approvedVariable,
+      localValidation,
+      currency: PAYSLIP_CURRENCY,
+    });
+  }, [
+    payrollDossier,
+    selectedUser?.id,
+    bulletinReference,
+    selectedMonth,
+    selectedYear,
+    effectiveVariables,
+    annualMonthlyVariables,
+    approvedVariable,
+    localValidation,
+  ]);
+
+  const displayNetToPay = bulletin?.netToPay ?? totalSalary;
+  const displayGross = bulletin?.gross ?? payslip.grossSalary;
+  const displayEmployeeDeductions =
+    bulletin?.totalEmployeeDeductions !== undefined
+      ? bulletin.totalEmployeeDeductions + bulletin.advances
+      : payslip.totalDeduction;
 
   const employeeOptions = useMemo(() => {
     const query = employeeSearch.trim().toLowerCase();
@@ -221,19 +325,46 @@ export default function SalaryDetailsPage() {
       line.netDailySalary,
     ]);
 
-    const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `bulletin_paie_${selectedUser?.id ?? "employe"}_${selectedYear}_${String(
-      selectedMonth
-    ).padStart(2, "0")}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\r\n");
+    downloadCSV(
+      `\uFEFF${csvContent}`,
+      `presences_${selectedUser?.id ?? "employe"}_${selectedYear}_${String(
+        selectedMonth
+      ).padStart(2, "0")}.csv`
+    );
   }, [payslipLines, selectedMonth, selectedUser?.id, selectedYear]);
+
+  const validateBulletin = useCallback(() => {
+    if (!bulletin || !payrollAccess.canEdit || bulletin.validationStatus === "VALIDE") return;
+    const actor =
+      String(sessionUser?.email ?? sessionUser?.name ?? sessionUser?.username ?? "").trim() ||
+      "Administrateur";
+    setBulletinValidations((previous) => ({
+      ...previous,
+      [validationKey]: {
+        kind: "VALIDE",
+        actor,
+        actorRole: adminRole || "ADMIN",
+        at: new Date().toISOString(),
+        note: "Bulletin vérifié avant export de paiement (aucun décaissement exécuté)",
+      },
+    }));
+  }, [bulletin, payrollAccess.canEdit, sessionUser, validationKey, adminRole]);
+
+  const exportPaymentOrder = useCallback(() => {
+    if (!bulletin || !selectedUser || !payrollAccess.canExportSensitive) return;
+    if (bulletin.validationStatus !== "VALIDE") return;
+    const csvContent = serializePaymentExportCSV({
+      bulletin,
+      employee: {
+        UserId: selectedUser.id,
+        matricule: payrollDossier?.matricule || `EMP-${String(selectedUser.id).padStart(4, "0")}`,
+        name: `${selectedUser.lastname ?? ""} ${selectedUser.firstname ?? ""}`.trim() || "Employé",
+        post: selectedUser.Post?.title ?? "-",
+      },
+    });
+    downloadCSV(csvContent, `ordre_paiement_${bulletin.reference}.csv`);
+  }, [bulletin, selectedUser, payrollAccess.canExportSensitive, payrollDossier?.matricule]);
 
   const enterprise = selectedSalary?.Enterprise ?? selectedUser?.Enterprise;
   const postTitle = selectedUser?.Post?.title ?? selectedSalary?.Post?.title ?? "-";
@@ -373,8 +504,8 @@ export default function SalaryDetailsPage() {
         <div className="no-print">
           <RHHero
             label="Gestion comptable"
-            title="Bulletin de paie"
-            description="Générez et imprimez le bulletin de paie d'un collaborateur à partir des présences, retards, absences et congés de la période."
+            title="Bulletin / paiement"
+            description="Brut, gains et retenues, net imposable, net à payer, coût employeur, cumul annuel, dates, piste de validation et export de paiement sans décaissement automatique."
             icon={faReceipt}
             chips={[
               { label: "Comptabilité", icon: faMoneyBillWave },
@@ -383,11 +514,12 @@ export default function SalaryDetailsPage() {
             aside={
               <RHAsideStat
                 label="Net à payer"
-                value={totalSalary}
+                value={displayNetToPay}
                 caption={PAYSLIP_CURRENCY}
                 icon={faMoneyBillWave}
               />
             }
+
           />
         </div>
 
@@ -413,7 +545,35 @@ export default function SalaryDetailsPage() {
                   className={RH_BTN_SECONDARY}
                 >
                   <FontAwesomeIcon icon={faFileDownload} />
-                  <span>Exporter CSV</span>
+                  <span>Exporter présences CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={validateBulletin}
+                  disabled={
+                    !bulletin || !payrollAccess.canEdit || bulletin.validationStatus === "VALIDE"
+                  }
+                  className={RH_BTN_SECONDARY}
+                >
+                  <FontAwesomeIcon icon={faClipboardCheck} />
+                  <span>
+                    {bulletin?.validationStatus === "VALIDE"
+                      ? "Bulletin validé"
+                      : "Valider le bulletin"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={exportPaymentOrder}
+                  disabled={
+                    !bulletin ||
+                    !payrollAccess.canExportSensitive ||
+                    bulletin.validationStatus !== "VALIDE"
+                  }
+                  className={RH_BTN_SECONDARY}
+                >
+                  <FontAwesomeIcon icon={faFileExport} />
+                  <span>Exporter ordre de paiement</span>
                 </button>
                 <button
                   type="button"
@@ -427,6 +587,14 @@ export default function SalaryDetailsPage() {
               </div>
             }
           />
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+            <FontAwesomeIcon icon={faShieldAlt} className="shrink-0" />
+            <span>
+              Export uniquement : aucun paiement ni décaissement n’est exécuté automatiquement. La
+              validation enregistre une piste d’audit et autorise l’export de l’ordre de paiement.
+            </span>
+          </div>
 
           <div className="mt-6 grid min-w-0 gap-4 md:grid-cols-3">
             <RHField label="Collaborateur" required>
@@ -593,24 +761,52 @@ export default function SalaryDetailsPage() {
             <section className="no-print grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <RHStatCard
                 label="Salaire brut"
-                value={payslip.grossSalary}
+                value={displayGross}
                 icon={faMoneyBillWave}
                 tone="blue"
                 caption={PAYSLIP_CURRENCY}
               />
               <RHStatCard
+                label="Net imposable"
+                value={bulletin?.taxableNet ?? displayGross}
+                icon={faReceipt}
+                tone="blue"
+                caption={PAYSLIP_CURRENCY}
+              />
+              <RHStatCard
                 label="Total retenues"
-                value={payslip.totalDeduction}
+                value={displayEmployeeDeductions}
                 icon={faTimesCircle}
                 tone="rose"
                 caption={PAYSLIP_CURRENCY}
               />
               <RHStatCard
                 label="Net à payer"
-                value={totalSalary}
+                value={displayNetToPay}
                 icon={faCheckCircle}
                 tone="emerald"
                 caption={PAYSLIP_CURRENCY}
+              />
+              <RHStatCard
+                label="Coût employeur"
+                value={bulletin?.totalEmployerCost ?? displayGross}
+                icon={faBuilding}
+                tone="blue"
+                caption={PAYSLIP_CURRENCY}
+              />
+              <RHStatCard
+                label="Cumul annuel brut"
+                value={bulletin?.annualCumulative.gross ?? displayGross}
+                icon={faCalendarAlt}
+                tone="orange"
+                caption={`${bulletin?.annualCumulative.monthsCount ?? 1} mois cumulés · ${PAYSLIP_CURRENCY}`}
+              />
+              <RHStatCard
+                label="Cumul annuel net à payer"
+                value={bulletin?.annualCumulative.netToPay ?? displayNetToPay}
+                icon={faCheckCircle}
+                tone="emerald"
+                caption={`${bulletin?.annualCumulative.monthsCount ?? 1} mois cumulés · ${PAYSLIP_CURRENCY}`}
               />
               <RHStatCard
                 label="Congés approuvés"
@@ -692,6 +888,26 @@ export default function SalaryDetailsPage() {
                       </p>
                       <p>
                         Devise : <span className="font-semibold text-slate-800">{PAYSLIP_CURRENCY}</span>
+                      </p>
+                      <p>
+                        Généré le :{" "}
+                        <span className="font-semibold text-slate-800">
+                          {bulletin ? formatDate(bulletin.dates.generatedAt) : formatDate(new Date().toISOString())}
+                        </span>
+                      </p>
+                      <p>
+                        Validation :{" "}
+                        <span className="font-semibold text-slate-800">
+                          {bulletin?.validationStatus === "VALIDE" ? "Validé" : "Brouillon"}
+                        </span>
+                      </p>
+                      <p>
+                        Paiement :{" "}
+                        <span className="font-semibold text-amber-700">
+                          {bulletin?.dates.paymentDate
+                            ? formatDate(bulletin.dates.paymentDate)
+                            : "NON PAYÉ — export uniquement"}
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -847,84 +1063,225 @@ export default function SalaryDetailsPage() {
                         <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">
                           Retenues
                         </th>
+                        <th className="px-3 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">
+                          Charges employeur
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-slate-800">
-                      <tr className="bg-[#359ADE]/10">
-                        <td
-                          colSpan={5}
-                          className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#10243E]"
-                        >
-                          Gains
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-3 py-2.5 font-semibold text-slate-900">
-                          Salaire brut mensuel
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{payslip.workingDays} j</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">
-                          {formatNumber(payslip.dailySalary)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-900">
-                          {formatNumber(payslip.grossSalary)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                      </tr>
+                      {bulletin ? (
+                        <>
+                          <tr className="bg-[#359ADE]/10">
+                            <td
+                              colSpan={6}
+                              className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#10243E]"
+                            >
+                              Gains / éléments de rémunération
+                            </td>
+                          </tr>
+                          {bulletin.gains.map((line) => (
+                            <tr key={`gain-${line.code}`}>
+                              <td className="px-3 py-2.5 font-semibold text-slate-900">
+                                {line.label}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">
+                                {line.base > 0 ? formatNumber(line.base) : "-"}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">
+                                {line.rate > 0 ? `${line.rate} %` : "-"}
+                              </td>
+                              <td
+                                className={`px-3 py-2.5 text-right font-semibold tabular-nums ${
+                                  line.amount < 0 ? "text-rose-700" : "text-slate-900"
+                                }`}
+                              >
+                                {line.amount < 0
+                                  ? `-${formatNumber(Math.abs(line.amount))}`
+                                  : formatNumber(line.amount)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                              <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                            </tr>
+                          ))}
+                          <tr className="bg-rose-50/70">
+                            <td
+                              colSpan={6}
+                              className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-rose-800"
+                            >
+                              Retenues / cotisations salariales
+                            </td>
+                          </tr>
+                          {bulletin.deductions.map((line) => (
+                            <tr key={`deduction-${line.code}`}>
+                              <td className="px-3 py-2.5 font-medium text-slate-900">
+                                {line.label}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">
+                                {line.base > 0 ? formatNumber(line.base) : "-"}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">
+                                {line.rate > 0 ? `${line.rate} %` : "-"}
+                              </td>
+                              <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                                {formatSignedAmount(line.amount)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                            </tr>
+                          ))}
+                          <tr className="bg-slate-50">
+                            <td
+                              colSpan={6}
+                              className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#10243E]"
+                            >
+                              Charges employeur
+                            </td>
+                          </tr>
+                          {bulletin.employerLines.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="px-3 py-2.5 text-right text-slate-400">
+                                -
+                              </td>
+                            </tr>
+                          ) : (
+                            bulletin.employerLines.map((line) => (
+                              <tr key={`employer-${line.code}`}>
+                                <td className="px-3 py-2.5 font-medium text-slate-900">
+                                  {line.label}
+                                </td>
+                                <td className="px-3 py-2.5 text-right tabular-nums">
+                                  {line.base > 0 ? formatNumber(line.base) : "-"}
+                                </td>
+                                <td className="px-3 py-2.5 text-right tabular-nums">
+                                  {line.rate > 0 ? `${line.rate} %` : "-"}
+                                </td>
+                                <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                                <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                                <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                                  {formatNumber(line.amount)}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                          <tr className="border-t-2 border-slate-300 bg-slate-100 font-extrabold text-[#10243E]">
+                            <td className="px-3 py-2.5 uppercase" colSpan={3}>
+                              Totaux
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {formatNumber(bulletin.gross)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums text-rose-700">
+                              {formatNumber(displayEmployeeDeductions)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {formatNumber(bulletin.totalEmployerCharges)}
+                            </td>
+                          </tr>
+                          <tr className="bg-[#10243E] font-extrabold text-white">
+                            <td className="px-3 py-2.5 uppercase" colSpan={3}>
+                              Net imposable · Net à payer · Coût employeur
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {formatNumber(bulletin.taxableNet)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums text-[#FFAB02]">
+                              {formatNumber(bulletin.netToPay)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {formatNumber(bulletin.totalEmployerCost)}
+                            </td>
+                          </tr>
+                        </>
+                      ) : (
+                        <>
+                          <tr className="bg-[#359ADE]/10">
+                            <td
+                              colSpan={6}
+                              className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#10243E]"
+                            >
+                              Gains
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 font-semibold text-slate-900">
+                              Salaire brut mensuel
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {payslip.workingDays} j
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {formatNumber(payslip.dailySalary)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                              {formatNumber(payslip.grossSalary)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                          </tr>
 
-                      <tr className="bg-rose-50/70">
-                        <td
-                          colSpan={5}
-                          className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-rose-800"
-                        >
-                          Retenues
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-3 py-2.5 font-medium text-slate-900">Retards</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{payslip.lateDays} j</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">10 à 50 %</td>
-                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
-                          {payslip.lateDeduction > 0 ? formatNumber(payslip.lateDeduction) : "-"}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-3 py-2.5 font-medium text-slate-900">Absences</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{payslip.absentDays} j</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">100 %</td>
-                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
-                          {payslip.absenceDeduction > 0
-                            ? formatNumber(payslip.absenceDeduction)
-                            : "-"}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="px-3 py-2.5 font-medium text-slate-900">
-                          Départs anticipés
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">
-                          {payslip.earlyDepartureDays} j
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">10 %</td>
-                        <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
-                          {payslip.earlyDeduction > 0 ? formatNumber(payslip.earlyDeduction) : "-"}
-                        </td>
-                      </tr>
+                          <tr className="bg-rose-50/70">
+                            <td
+                              colSpan={6}
+                              className="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-rose-800"
+                            >
+                              Retenues
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 font-medium text-slate-900">Retards</td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {payslip.lateDays} j
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">10 à 50 %</td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                            <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                              {payslip.lateDeduction > 0 ? formatNumber(payslip.lateDeduction) : "-"}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 font-medium text-slate-900">Absences</td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {payslip.absentDays} j
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">100 %</td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                            <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                              {payslip.absenceDeduction > 0
+                                ? formatNumber(payslip.absenceDeduction)
+                                : "-"}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 font-medium text-slate-900">
+                              Départs anticipés
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {payslip.earlyDepartureDays} j
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">10 %</td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                            <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-rose-700">
+                              {payslip.earlyDeduction > 0 ? formatNumber(payslip.earlyDeduction) : "-"}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                          </tr>
 
-                      <tr className="border-t-2 border-slate-300 bg-slate-100 font-extrabold text-[#10243E]">
-                        <td className="px-3 py-2.5 uppercase" colSpan={3}>
-                          Totaux
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">
-                          {formatNumber(payslip.grossSalary)}
-                        </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-rose-700">
-                          {formatNumber(payslip.totalDeduction)}
-                        </td>
-                      </tr>
+                          <tr className="border-t-2 border-slate-300 bg-slate-100 font-extrabold text-[#10243E]">
+                            <td className="px-3 py-2.5 uppercase" colSpan={3}>
+                              Totaux
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums">
+                              {formatNumber(payslip.grossSalary)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular-nums text-rose-700">
+                              {formatNumber(payslip.totalDeduction)}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-slate-400">-</td>
+                          </tr>
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -945,13 +1302,19 @@ export default function SalaryDetailsPage() {
                     <div className="flex justify-between gap-3">
                       <dt>Total des gains (brut)</dt>
                       <dd className="font-semibold text-slate-900">
-                        {formatAmount(payslip.grossSalary)}
+                        {formatAmount(displayGross)}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <dt>Total des retenues d’assiduité</dt>
+                      <dt>Net imposable</dt>
+                      <dd className="font-semibold text-slate-900">
+                        {formatAmount(bulletin?.taxableNet ?? displayGross)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt>Total des retenues</dt>
                       <dd className="font-semibold text-rose-700">
-                        -{formatAmount(payslip.totalDeduction)}
+                        -{formatAmount(displayEmployeeDeductions)}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
@@ -1063,11 +1426,11 @@ export default function SalaryDetailsPage() {
                     </span>
                   </div>
                   <p className="mt-3 text-3xl font-extrabold tracking-tight tabular-nums text-[#FFAB02]">
-                    {formatAmount(totalSalary)}
+                    {formatAmount(displayNetToPay)}
                   </p>
                   <p className="mt-3 text-[11px] leading-relaxed text-slate-300">
-                    Montant net calculé sur les soldes journaliers des présences enregistrées sur la
-                    période, arrondi à l’unité {PAYSLIP_CURRENCY}.
+                    Montant net calculé à partir du brut, des retenues réglementaires, avances et
+                    remboursements du dossier de paie, arrondi selon le mode configuré.
                   </p>
                 </div>
               </div>
@@ -1089,6 +1452,118 @@ export default function SalaryDetailsPage() {
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+
+              {bulletin && (
+                <div className="print-inner print-avoid-break px-6 pt-4 sm:px-7">
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#10243E]">
+                      Cumul annuel — {bulletin.period.year} (janvier à {PAYSLIP_MONTHS[bulletin.period.month - 1]})
+                    </div>
+                    <div className="grid grid-cols-2 gap-px bg-slate-200 sm:grid-cols-4">
+                      {[
+                        { label: "Brut cumulé", value: bulletin.annualCumulative.gross },
+                        { label: "Net imposable cumulé", value: bulletin.annualCumulative.taxableNet },
+                        { label: "Retenues cumulées", value: bulletin.annualCumulative.employeeDeductions },
+                        { label: "Net à payer cumulé", value: bulletin.annualCumulative.netToPay },
+                        { label: "Charges employeur cumulées", value: bulletin.annualCumulative.employerCharges },
+                        { label: "Coût employeur cumulé", value: bulletin.annualCumulative.totalEmployerCost },
+                        { label: "Mois cumulés", value: bulletin.annualCumulative.monthsCount },
+                      ].map((item) => (
+                        <div key={item.label} className="bg-white px-3 py-2.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                            {item.label}
+                          </p>
+                          <p className="mt-1 text-sm font-extrabold tabular-nums text-[#10243E]">
+                            {item.label === "Mois cumulés" ? item.value : formatAmount(item.value)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {bulletin && (
+                <div className="print-inner print-avoid-break px-6 pt-4 sm:px-7">
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#10243E]">
+                      Dates & piste de validation
+                    </div>
+                    <dl className="grid gap-px bg-slate-200 sm:grid-cols-2">
+                      <div className="flex justify-between gap-3 bg-white px-4 py-2 text-xs">
+                        <dt className="text-slate-500">Période</dt>
+                        <dd className="font-semibold text-slate-900">
+                          {formatDate(bulletin.dates.periodStart)} — {formatDate(bulletin.dates.periodEnd)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 bg-white px-4 py-2 text-xs">
+                        <dt className="text-slate-500">Généré le</dt>
+                        <dd className="font-semibold text-slate-900">
+                          {formatDate(bulletin.dates.generatedAt)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 bg-white px-4 py-2 text-xs">
+                        <dt className="text-slate-500">Statut de validation</dt>
+                        <dd className="font-semibold text-slate-900">{bulletin.validationStatus}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3 bg-white px-4 py-2 text-xs">
+                        <dt className="text-slate-500">Statut de paiement</dt>
+                        <dd className="font-semibold text-amber-700">
+                          {bulletin.dates.paymentDate
+                            ? formatDate(bulletin.dates.paymentDate)
+                            : "NON PAYÉ — export uniquement"}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 bg-white px-4 py-2 text-xs">
+                        <dt className="text-slate-500">Mode de paiement prévu</dt>
+                        <dd className="font-semibold text-slate-900">
+                          {bulletin.paymentInstruction.method}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 bg-white px-4 py-2 text-xs">
+                        <dt className="text-slate-500">Bénéficiaire</dt>
+                        <dd className="font-semibold text-slate-900">
+                          {bulletin.paymentInstruction.beneficiary || employeeName}
+                        </dd>
+                      </div>
+                    </dl>
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                        <tr>
+                          <th className="px-3 py-2">Date</th>
+                          <th className="px-3 py-2">Étape</th>
+                          <th className="px-3 py-2">Acteur</th>
+                          <th className="px-3 py-2">Rôle</th>
+                          <th className="px-3 py-2">Note</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {bulletin.validationTrail.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="px-3 py-3 text-xs text-slate-500">
+                              Aucun événement de validation enregistré pour cette période.
+                            </td>
+                          </tr>
+                        ) : (
+                          bulletin.validationTrail.map((event, index) => (
+                            <tr key={`${event.kind}-${event.at}-${index}`}>
+                              <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+                                {formatDate(event.at)}
+                              </td>
+                              <td className="px-3 py-2 font-semibold text-[#10243E]">
+                                {event.kind}
+                              </td>
+                              <td className="px-3 py-2">{event.actor}</td>
+                              <td className="px-3 py-2 text-slate-500">{event.actorRole}</td>
+                              <td className="px-3 py-2 text-slate-500">{event.note ?? "-"}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 

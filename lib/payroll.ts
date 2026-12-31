@@ -2,12 +2,15 @@ import type {
   PayrollCharges,
   PayrollClassification,
   PayrollContractKind,
+  PayrollDossier,
   PayrollDossierInput,
   PayrollExceptionCode,
+  PayrollMonthVariable,
   PayrollPaymentMethod,
   PayrollRemuneration,
   PayrollResidenceStatus,
   PayrollTaxSituation,
+  PayrollVariableHistoryEntry,
   PayrollVariableImpact,
   PayrollVariableInput,
   PayrollVariableStatus,
@@ -294,15 +297,20 @@ export function normalizePayrollInput(value: unknown): PayrollDossierInput {
   const remunerationRaw = (typeof raw.remuneration === "object" && raw.remuneration !== null
     ? raw.remuneration
     : {}) as Record<string, unknown>;
-  const base = createEmptyPayrollInput(Number(raw.UserId ?? 0), raw.EnterpriseId ? Number(raw.EnterpriseId) : null);
+  const UserId = Number(raw.UserId ?? raw.userId ?? 0);
+  const enterpriseRaw = raw.EnterpriseId ?? raw.enterpriseId;
+  const base = createEmptyPayrollInput(UserId, enterpriseRaw ? Number(enterpriseRaw) : null);
 
-  const text = (key: keyof PayrollDossierInput) =>
-    raw[key] === null || raw[key] === undefined ? "" : String(raw[key]).trim();
+  const text = (key: keyof PayrollDossierInput) => {
+    const camel = key.charAt(0).toLowerCase() + key.slice(1);
+    const value = raw[key] ?? raw[camel];
+    return value === null || value === undefined ? "" : String(value).trim();
+  };
 
   return {
     ...base,
-    UserId: Number(raw.UserId ?? 0),
-    EnterpriseId: raw.EnterpriseId ? Number(raw.EnterpriseId) : null,
+    UserId,
+    EnterpriseId: enterpriseRaw ? Number(enterpriseRaw) : null,
     matricule: text("matricule"),
     cnssNumber: text("cnssNumber"),
     contractKind: (text("contractKind") || base.contractKind) as PayrollDossierInput["contractKind"],
@@ -448,4 +456,57 @@ export function validatePayrollInput(input: PayrollDossierInput): Record<string,
   }
 
   return errors;
+}
+
+export function normalizePayrollDossier(raw: unknown): PayrollDossier | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const source = raw as Record<string, unknown>;
+  const UserId = Number(source.UserId ?? source.userId);
+  if (!Number.isInteger(UserId) || UserId <= 0) return null;
+
+  const id = Number(source.id);
+  return {
+    ...normalizePayrollInput(source),
+    ...(Number.isInteger(id) && id > 0 ? { id } : {}),
+    createdAt: source.createdAt ? String(source.createdAt) : undefined,
+    updatedAt: source.updatedAt ? String(source.updatedAt) : undefined,
+  };
+}
+
+export function normalizePayrollVariable(raw: unknown): PayrollMonthVariable | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const source = raw as Record<string, unknown>;
+  const UserId = Number(source.UserId ?? source.userId);
+  if (!Number.isInteger(UserId) || UserId <= 0) return null;
+
+  const { submit: _submit, ...values } = normalizeVariableInput(source);
+  const enterpriseRaw = source.EnterpriseId ?? source.enterpriseId;
+  const statusRaw = String(source.status ?? "DRAFT").toUpperCase();
+  const status = (
+    ["DRAFT", "PENDING", "APPROVED", "REJECTED"].includes(statusRaw)
+      ? statusRaw
+      : "DRAFT"
+  ) as PayrollVariableStatus;
+  const optionalDate = (key: string) =>
+    source[key] === null || source[key] === undefined ? null : String(source[key]);
+  const optionalText = (key: string) =>
+    source[key] === null || source[key] === undefined ? null : String(source[key]).trim() || null;
+
+  return {
+    ...values,
+    id: Number(source.id) || 0,
+    UserId,
+    EnterpriseId: enterpriseRaw ? Number(enterpriseRaw) : null,
+    status,
+    submittedBy: optionalText("submittedBy"),
+    submittedAt: optionalDate("submittedAt"),
+    approvedBy: optionalText("approvedBy"),
+    approvedAt: optionalDate("approvedAt"),
+    rejectedReason: optionalText("rejectedReason"),
+    history: Array.isArray(source.history)
+      ? (source.history as PayrollVariableHistoryEntry[])
+      : [],
+    createdAt: String(source.createdAt ?? ""),
+    updatedAt: String(source.updatedAt ?? ""),
+  };
 }

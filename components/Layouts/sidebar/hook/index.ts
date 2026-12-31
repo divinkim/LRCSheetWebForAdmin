@@ -326,6 +326,7 @@ export function SidebarHook() {
           { title: "Ajouter un salaire", href: "/dashboard/COMPTA/salary/new", icon: faMoneyBillWave, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Liste des salaires", href: "/dashboard/COMPTA/salary/list", icon: faFileInvoice, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Bulletin de paie", href: "/dashboard/COMPTA/salary/details", icon: faReceipt, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
+          { title: "Déclaration / clôture", href: "/dashboard/COMPTA/payroll/closing", icon: faReceipt, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
           { title: "Journal des dépenses", href: "/dashboard/COMPTA/expenses", icon: faCalculator, access: accessToPage(["SUPER_ADMIN_PLATFORM", "SUPER_ADMIN_ENTERPRISE"]) },
         ],
       },

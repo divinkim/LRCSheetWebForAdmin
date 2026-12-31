@@ -35,6 +35,7 @@ import { useToast } from "@/components/toast";
 import PayrollBreakdownPanel from "@/components/payroll/PayrollBreakdownPanel";
 import PayrollDossierModal from "@/components/payroll/PayrollDossierModal";
 import { getPayrollAccess, maskPayrollValue } from "@/lib/payroll-access";
+import { fetchPayrollDossiers, fetchPayrollVariables } from "@/lib/payroll-api";
 import { computePayrollBreakdown } from "@/lib/payroll-calculation";
 import {
   PAYROLL_CLASSIFICATION_OPTIONS,
@@ -43,56 +44,20 @@ import {
   computePayrollCharges,
   formatPayrollAmount,
   getPayrollOptionLabel,
+  normalizePayrollDossier,
 } from "@/lib/payroll";
 import type { User, UsersResponseDto } from "@/types/global";
-import type {
-  PayrollDossier,
-  PayrollDossiersResponse,
-  PayrollMonthVariable,
-  PayrollVariablesResponse,
-} from "@/types/payroll";
+import type { PayrollDossier, PayrollMonthVariable } from "@/types/payroll";
 
 type PayrollRow = {
   user: User;
   dossier: PayrollDossier | null;
 };
 
-type RawDossier = PayrollDossier & {
-  userId?: number;
-  enterpriseId?: number | null;
-};
-
-type RawVariable = PayrollMonthVariable & {
-  userId?: number;
-  enterpriseId?: number | null;
-};
-
 const safeDate = (value?: string | null) =>
   value ? new Date(value).toLocaleDateString("fr-FR") : "—";
 const escapeCSV = (value: unknown) =>
   `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-function normalizeDossier(raw: RawDossier): PayrollDossier | null {
-  const uid = Number(raw.UserId ?? raw.userId);
-  if (Number.isNaN(uid)) return null;
-  const eid = raw.EnterpriseId !== undefined ? raw.EnterpriseId : (raw.enterpriseId ?? null);
-  return {
-    ...raw,
-    UserId: uid,
-    EnterpriseId: eid,
-  };
-}
-
-function normalizeVariable(raw: RawVariable): PayrollMonthVariable | null {
-  const uid = Number(raw.UserId ?? raw.userId);
-  if (Number.isNaN(uid)) return null;
-  const eid = raw.EnterpriseId !== undefined ? raw.EnterpriseId : (raw.enterpriseId ?? null);
-  return {
-    ...raw,
-    UserId: uid,
-    EnterpriseId: eid,
-  };
-}
 
 function PayrollKpi({
   label,
@@ -175,18 +140,10 @@ export default function PayrollPage() {
 
     setLoading(true);
     try {
-      const [usersResponse, dossiersResponse, variablesResponse] = await Promise.all([
+      const [usersResponse, dossiers, variables] = await Promise.all([
         providers.API.getAll<UsersResponseDto>(providers.APIUrl, "users", null),
-        providers.API.getAll<PayrollDossiersResponse>(
-          providers.APIUrl,
-          "payroll/dossiers",
-          null
-        ),
-        providers.API.getAll<PayrollVariablesResponse>(
-          providers.APIUrl,
-          "payroll/variables",
-          null
-        ),
+        fetchPayrollDossiers(),
+        fetchPayrollVariables({ approvedOnly: true }),
       ]);
 
       const rawUsers = usersResponse.data || [];
@@ -200,19 +157,13 @@ export default function PayrollPage() {
             );
 
       const dossierByUserId = new Map<number, PayrollDossier>();
-      for (const raw of (dossiersResponse.data ?? []) as RawDossier[]) {
-        const normalized = normalizeDossier(raw);
-        if (normalized) {
-          dossierByUserId.set(normalized.UserId, normalized);
-        }
+      for (const dossier of dossiers) {
+        dossierByUserId.set(dossier.UserId, dossier);
       }
 
       const variableMap = new Map<number, PayrollMonthVariable>();
-      for (const raw of (variablesResponse.data ?? []) as RawVariable[]) {
-        const normalized = normalizeVariable(raw);
-        if (normalized && normalized.status === "APPROVED") {
-          variableMap.set(normalized.UserId, normalized);
-        }
+      for (const variable of variables) {
+        variableMap.set(variable.UserId, variable);
       }
 
       setApprovedVariables(variableMap);
@@ -623,7 +574,7 @@ export default function PayrollPage() {
               setSelectedDossier(null);
             }}
             onSaved={(saved) => {
-              const normalized = normalizeDossier(saved as RawDossier) ?? saved;
+              const normalized = normalizePayrollDossier(saved) ?? saved;
               setRows((prev) =>
                 prev.map((row) =>
                   row.user.id === normalized.UserId

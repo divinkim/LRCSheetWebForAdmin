@@ -17,6 +17,7 @@ import { RHField, RH_FIELD_BASE, RH_BTN_PRIMARY, RH_BTN_SECONDARY, RH_CARD } fro
 import { useToast } from "@/components/toast";
 import PayrollBreakdownPanel from "@/components/payroll/PayrollBreakdownPanel";
 import { computePayrollBreakdown } from "@/lib/payroll-calculation";
+import { savePayrollDossier } from "@/lib/payroll-api";
 import { PAYROLL_EXCEPTION_LABELS, PAYROLL_ROUNDING_LABELS } from "@/lib/payroll-regulatory";
 import {
   PAYROLL_CLASSIFICATION_OPTIONS,
@@ -27,7 +28,7 @@ import {
   computePayrollCharges,
   createEmptyPayrollInput,
   formatPayrollAmount,
-  normalizePayrollInput,
+  normalizePayrollDossier,
   validatePayrollInput,
 } from "@/lib/payroll";
 import type { User } from "@/types/global";
@@ -41,7 +42,7 @@ import type {
   PayrollMonthVariable,
   PayrollRemuneration,
 } from "@/types/payroll";
-import { Api, APIUrl, providers } from "@/index";
+
 
 type Props = {
   user: User;
@@ -71,7 +72,7 @@ export default function PayrollDossierModal({ user, dossier, access, approvedVar
         },
       };
     }
-    return normalizePayrollInput(dossier);
+    return normalizePayrollDossier(dossier) ?? empty;
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -190,26 +191,9 @@ export default function PayrollDossierModal({ user, dossier, access, approvedVar
 
     setIsSaving(true);
     try {
-      // const url = dossier ? `/api/payroll/${user.id}` : "/api/payroll";
-      // const response = await fetch(url, {
-      //   method: dossier ? "PUT" : "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(form),
-      // });
-      // const result = await response.json();
-      // if (!response.ok) {
-      //   if (result?.errors) setErrors(result.errors);
-      //   throw new Error(result.message ?? "Erreur lors de l'enregistrement");
-      // }
-
-      const res = dossier ? await providers.API.update<PayrollDossier>(APIUrl,
-        `payroll/dossiers`, null, form, `${user.id}`) : await providers.API.post<PayrollDossier>(APIUrl,
-          `payroll/dossiers`, null,
-          form
-        )
-      
+      const saved = await savePayrollDossier(form, user.id, Boolean(dossier));
       toast.success("Enregistré", "Le dossier paie & charges sociales a été mis à jour.");
-      onSaved(res);
+      onSaved(saved);
       window.location.reload();
     } catch (error) {
       toast.error("Erreur", error instanceof Error ? error.message : "Erreur inconnue");

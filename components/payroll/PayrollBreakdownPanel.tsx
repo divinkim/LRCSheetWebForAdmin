@@ -28,6 +28,10 @@ export default function PayrollBreakdownPanel({ breakdown, access, compact = fal
   const lineRow = "flex items-center justify-between gap-3 px-1 py-1.5 text-xs";
   const box = "rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#101d32]";
   const heading = "mb-3 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#359ADE] dark:text-[#8ccfff]";
+  const lineRate = (code: string) =>
+    breakdown.regulatory.employeeLines.find((line) => line.code === code)?.rate ??
+    breakdown.regulatory.employerLines.find((line) => line.code === code)?.rate ??
+    0;
 
   return (
     <div className={compact ? "space-y-3" : "space-y-4"}>
@@ -83,9 +87,9 @@ export default function PayrollBreakdownPanel({ breakdown, access, compact = fal
             <FontAwesomeIcon icon={faShieldHalved} />
           </p>
           {[
-            { label: "Assiette CNSS", value: breakdown.socialBases.cnss, cap: breakdown.socialBases.cnssCeiling, capped: breakdown.socialBases.cnssCapped, rate: "4% sal. / 15,05% pat." },
-            { label: "Assiette CFP", value: breakdown.socialBases.cfp, cap: breakdown.socialBases.cfpCeiling, capped: breakdown.socialBases.cfpCapped, rate: "1%" },
-            { label: "Assiette IRPP", value: breakdown.socialBases.irpp, cap: 0, capped: false, rate: "Taux configuré" },
+            { label: "Assiette CNSS", value: breakdown.socialBases.cnss, cap: breakdown.socialBases.cnssCeiling, capped: breakdown.socialBases.cnssCapped, rate: `${lineRate("CNSS_EMPLOYEE")}% sal. / ${lineRate("CNSS_EMPLOYER")}% pat.` },
+            { label: "Assiette CFP", value: breakdown.socialBases.cfp, cap: breakdown.socialBases.cfpCeiling, capped: breakdown.socialBases.cfpCapped, rate: `${lineRate("CFP_EMPLOYER")}%` },
+            { label: "Assiette ITS / IRPP", value: breakdown.socialBases.irpp, cap: 0, capped: false, rate: lineRate("ITS") > 0 ? `${lineRate("ITS")}%` : "Barème progressif" },
           ].map((item) => (
             <div key={item.label} className="border-b border-slate-100 py-2 last:border-0 dark:border-white/[0.05]">
               <div className={lineRow}>
@@ -104,36 +108,30 @@ export default function PayrollBreakdownPanel({ breakdown, access, compact = fal
 
       <div className="grid gap-3 lg:grid-cols-2">
         <div className={box}>
-          <p className={heading}>4. Charges & retenues</p>
-          <div className={lineRow}>
-            <span>CNSS part salariale</span>
-            <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              -{amount(breakdown.charges.employeeCnss)}
-            </span>
-          </div>
-          <div className={lineRow}>
-            <span>CFP</span>
-            <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              -{amount(breakdown.charges.cfp)}
-            </span>
-          </div>
-          <div className={lineRow}>
-            <span>IRPP</span>
-            <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              -{amount(breakdown.charges.irpp)}
-            </span>
-          </div>
-          <div className={lineRow}>
-            <span>Autres retenues</span>
-            <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              -{amount(breakdown.charges.otherDeductions)}
-            </span>
-          </div>
-          <div className={lineRow}>
-            <span>Avances sur salaire</span>
-            <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              -{amount(breakdown.advances)}
-            </span>
+          <p className={heading}>4. Cotisations & retenues salariales</p>
+          <div className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+            {breakdown.regulatory.employeeLines.map((line) => (
+              <div key={line.code} className={lineRow}>
+                <span className="text-slate-600 dark:text-slate-300">{line.label}</span>
+                <span
+                  className={`font-semibold tabular-nums ${
+                    line.amount < 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
+                  {signedAmount(-line.amount)}
+                </span>
+              </div>
+            ))}
+            {breakdown.advances > 0 && (
+              <div className={lineRow}>
+                <span className="text-slate-600 dark:text-slate-300">Avances sur salaire</span>
+                <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                  -{amount(breakdown.advances)}
+                </span>
+              </div>
+            )}
           </div>
           <div className={`${totalRow} mt-2`}>
             <span>Total retenues</span>
@@ -142,20 +140,26 @@ export default function PayrollBreakdownPanel({ breakdown, access, compact = fal
         </div>
 
         <div className={box}>
-          <p className={heading}>5. Synthèse employeur & net</p>
-          <div className={lineRow}>
-            <span>CNSS part patronale</span>
-            <span className="font-semibold tabular-nums">{amount(breakdown.charges.employerCnss)}</span>
+          <p className={heading}>5. Charges patronales & net à payer</p>
+          <div className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+            {breakdown.regulatory.employerLines.map((line) => (
+              <div key={line.code} className={lineRow}>
+                <span className="text-slate-600 dark:text-slate-300">{line.label}</span>
+                <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {signedAmount(line.amount)}
+                </span>
+              </div>
+            ))}
           </div>
-          <div className={lineRow}>
-            <span>CFP employeur</span>
-            <span className="font-semibold tabular-nums">{amount(breakdown.charges.cfp)}</span>
+          <div className={`${totalRow} mt-2`}>
+            <span>Total charges patronales</span>
+            <span>{amount(breakdown.charges.totalEmployerCharges)}</span>
           </div>
           <div className={lineRow}>
             <span>Coût total employeur</span>
             <span className="font-bold tabular-nums">{amount(breakdown.totalEmployerCost)}</span>
           </div>
-          <div className={`${totalRow} mt-3`}>
+          <div className={`${totalRow} mt-2`}>
             <span className="flex items-center gap-2">
               <FontAwesomeIcon icon={faArrowsTurnRight} /> Net à payer
             </span>
@@ -163,7 +167,7 @@ export default function PayrollBreakdownPanel({ breakdown, access, compact = fal
           </div>
           <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-400">
             <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 shrink-0" />
-            Les plafonds CNSS/CFP sont configurables par dossier ; la valeur 0 désigne l'absence de plafond.
+            Les plafonds, taux, arrondis et exceptions sont configurés par dossier ; la valeur 0 désigne l'absence de plafond.
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 
 import { providers, REQUIRED_ADMIN_ROLES } from "@/index";
@@ -97,6 +97,28 @@ const getDeductionPercent = (attendance: AttendanceListDto, monthIndex: number) 
 
   return 0;
 };
+
+export function computeAttendanceDeductionForMonth(
+  attendances: AttendanceListDto[],
+  UserId: number,
+  month: number,
+  year: number,
+  fallbackDailySalary: number
+): number {
+  const monthIndex = month - 1;
+  return attendances
+    .filter(
+      (attendance) =>
+        attendance.UserId === UserId &&
+        new Date(attendance.createdAt).getMonth() === monthIndex &&
+        new Date(attendance.createdAt).getFullYear() === year
+    )
+    .reduce((total, attendance) => {
+      const dailySalary = toNumber(attendance.Salary?.dailySalary) || fallbackDailySalary;
+      const deductionPercent = getDeductionPercent(attendance, monthIndex);
+      return total + Math.round((deductionPercent / 100) * dailySalary);
+    }, 0);
+}
 
 export const getLeaveOverlapDays = (leave: LeaveListDto, monthIndex: number, year: number) => {
   if (!leave.startDate || !leave.endDate) return 0;
@@ -354,6 +376,12 @@ export function usePaySlip() {
     return payslip.netToPay;
   }, [payslip.netToPay]);
 
+  const getAttendanceDeductionForMonth = useCallback(
+    (UserId: number, month: number, year: number) =>
+      computeAttendanceDeductionForMonth(attendances, UserId, month, year, defaultDailySalary),
+    [attendances, defaultDailySalary]
+  );
+
   return {
     users,
     salaries,
@@ -372,6 +400,7 @@ export function usePaySlip() {
     years,
     loading,
     error,
-    getTotalSalary
+    getTotalSalary,
+    getAttendanceDeductionForMonth
   };
 }

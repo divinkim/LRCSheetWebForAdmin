@@ -35,9 +35,9 @@ import { User, UserResponseDto, LeaveListDto } from "@/types/global";
 import type {
   PayrollDossier,
   PayrollMonthVariable,
-  PayrollVariablesResponse,
 } from "@/types/payroll";
 import { getPayrollAccess, maskPayrollValue } from "@/lib/payroll-access";
+import { fetchEmployeePayroll } from "@/lib/payroll-api";
 import {
   PAYROLL_CLASSIFICATION_OPTIONS,
   PAYROLL_CONTRACT_KIND_OPTIONS,
@@ -177,7 +177,7 @@ export default function GetUserProfile() {
           return;
         }
 
-        const [userResponse, leavesResponse, payrollResponse, variablesResponse] = await Promise.all([
+        const [userResponse, leavesResponse, employeePayroll] = await Promise.all([
           providers.API.getOne<UserResponseDto>(
             providers.APIUrl,
             "users",
@@ -188,30 +188,18 @@ export default function GetUserProfile() {
             "leaves",
             null
           ),
-          fetch(`/api/payroll/${userId}`).catch(() => null),
-          fetch(
-            `/api/payroll/variables?UserId=${userId}&month=${new Date().getMonth() + 1}&year=${new Date().getFullYear()}`
-          ).catch(() => null),
+          fetchEmployeePayroll(userId, {
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear(),
+          }).catch(() => ({ dossier: null, variable: null })),
         ]);
 
         if (!mounted) return;
 
         const currentUser = userResponse.data;
         setUser(currentUser);
-
-        if (payrollResponse && payrollResponse.ok) {
-          const payrollPayload = await payrollResponse.json();
-          if (mounted) setPayroll(payrollPayload.data as PayrollDossier);
-        }
-
-        if (variablesResponse && variablesResponse.ok) {
-          const variablesPayload = (await variablesResponse.json()) as PayrollVariablesResponse;
-          if (mounted) {
-            setMonthVariable(
-              variablesPayload.data?.find((variable) => variable.status === "APPROVED") ?? null
-            );
-          }
-        }
+        setPayroll(employeePayroll.dossier);
+        setMonthVariable(employeePayroll.variable);
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
